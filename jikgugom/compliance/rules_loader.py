@@ -51,10 +51,19 @@ class RuleSet:
     banned_patterns: list[BannedPattern] = field(default_factory=list)
     kc_categories: list[KcCategory] = field(default_factory=list)
     counterfeit_brands: list[Brand] = field(default_factory=list)
-    list_clearance_limit_usd: Decimal = Decimal("150")  # AliExpress(중국발) 기본; 미국발이면 200
+    duty_free_limit_usd: Decimal = Decimal("150")          # 소액물품 면세 한도 (일반)
+    us_express_duty_free_limit_usd: Decimal = Decimal("200")  # 미국발 특송 + 목록통관 대상
+    ship_from_by_source: dict[str, str] = field(default_factory=dict)
+    list_clearance_excluded: list[str] = field(default_factory=list)
+    usd_per_unit: dict[str, Decimal] = field(default_factory=lambda: {"USD": Decimal(1)})
     hs_map: dict[str, str] = field(default_factory=dict)
     hs_keywords: list[tuple[str, tuple[str, ...]]] = field(default_factory=list)  # (HS, 단서들)
     prohibited_exceptions: list[str] = field(default_factory=list)  # 금지 키워드 오탐 예외 구절
+
+    @property
+    def list_clearance_limit_usd(self) -> Decimal:
+        """하위호환: 예전 단일 한도 이름."""
+        return self.duty_free_limit_usd
 
 
 def _read(name: str) -> dict:
@@ -64,6 +73,16 @@ def _read(name: str) -> dict:
     if not isinstance(data, dict):
         raise ValueError(f"rule file {name} must be a mapping, got {type(data).__name__}")
     return data
+
+
+def _usd_table(raw) -> dict[str, Decimal]:
+    table = {"USD": Decimal(1)}
+    for cur, rate in (raw or {}).items():
+        d = Decimal(str(rate))
+        if d <= 0:
+            raise ValueError(f"customs.yaml usd_per_unit[{cur}] must be > 0")
+        table[str(cur).upper()] = d
+    return table
 
 
 def load_ruleset(rules_dir: Path | None = None) -> RuleSet:
@@ -118,7 +137,14 @@ def load_ruleset(rules_dir: Path | None = None) -> RuleSet:
         banned_patterns=patterns,
         kc_categories=kc_categories,
         counterfeit_brands=counterfeit,
-        list_clearance_limit_usd=Decimal(str(customs.get("list_clearance_limit_usd", 150))),
+        duty_free_limit_usd=Decimal(str(
+            customs.get("duty_free_limit_usd", customs.get("list_clearance_limit_usd", 150)))),
+        us_express_duty_free_limit_usd=Decimal(str(
+            customs.get("us_express_duty_free_limit_usd", 200))),
+        ship_from_by_source={k.lower(): str(v).upper()
+                             for k, v in (customs.get("ship_from_by_source") or {}).items()},
+        list_clearance_excluded=list(customs.get("list_clearance_excluded_categories") or []),
+        usd_per_unit=_usd_table(customs.get("usd_per_unit")),
         hs_map=customs.get("hs_map", {}),
         hs_keywords=hs_keywords,
         prohibited_exceptions=[e.lower() for e in prohibited.get("exceptions", []) or []],

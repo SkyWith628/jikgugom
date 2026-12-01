@@ -16,8 +16,8 @@ class Verdict(str, Enum):
 
 
 class CustomsType(str, Enum):
-    LIST = "list"            # 목록통관 (간이·면세 한도 이하)
-    GENERAL = "general"      # 일반통관 (관세·요건 확인)
+    LIST = "list"            # 면세 한도 이하 (목록통관 또는 면세 수입신고) → 관부가세 0
+    GENERAL = "general"      # 면세 한도 초과 → 관세·부가세 전액 과세
     PROHIBITED = "prohibited"  # 통관 금지
 
 
