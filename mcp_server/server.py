@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import hmac
 import os
 
 from mcp.server.mcpserver import MCPServer
@@ -99,13 +100,43 @@ def _flag(name: str, default: bool) -> bool:
     return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
 
 
+class ApiKeyMiddleware:
+    """MCP_API_KEY 가 설정돼 있으면 /mcp 호출에 키를 요구한다(/health 는 제외).
+
+    운영사무국 안내: 빌더는 '인증 없음' 또는 'API 키 헤더'로 원격 MCP 를 연결한다.
+    키는 X-API-Key 또는 Authorization: Bearer <키> 로 받는다. 비워 두면 인증 없음.
+    """
+
+    def __init__(self, app, api_key: str) -> None:
+        self.app = app
+        self._key = api_key
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope.get("path", "") != "/health":
+            headers = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
+            given = headers.get("x-api-key") or headers.get("authorization", "").removeprefix("Bearer ").strip()
+            if not hmac.compare_digest(given, self._key):
+                resp = JSONResponse({"error": "invalid or missing API key"}, status_code=401)
+                await resp(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
+def build_app():
+    app = mcp.streamable_http_app(stateless_http=_flag("MCP_STATELESS", True),
+                                  json_response=_flag("MCP_JSON_RESPONSE", True),
+                                  host=os.getenv("HOST", "0.0.0.0"))
+    key = os.getenv("MCP_API_KEY", "").strip()
+    return ApiKeyMiddleware(app, key) if key else app
+
+
 def main() -> None:
     # 도구가 모두 순수 함수라 세션 상태가 필요 없다. 무상태 모드면 서버가 재시작돼도
     # 클라이언트(빌더)의 세션이 끊기지 않고, 응답도 SSE 대신 JSON 한 번으로 끝난다.
-    mcp.run(transport="streamable-http", host=os.getenv("HOST", "0.0.0.0"),
-            port=int(os.getenv("PORT", "8000")),
-            stateless_http=_flag("MCP_STATELESS", True),
-            json_response=_flag("MCP_JSON_RESPONSE", True))
+    import uvicorn
+
+    uvicorn.run(build_app(), host=os.getenv("HOST", "0.0.0.0"), port=int(os.getenv("PORT", "8000")),
+                proxy_headers=True, forwarded_allow_ips="*")
 
 
 if __name__ == "__main__":

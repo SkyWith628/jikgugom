@@ -29,3 +29,6 @@ python -m pytest tests/test_mcp_service.py -q
   세션이 필요 없고, 서버가 재시작돼도 빌더 쪽 연결이 끊기지 않는다. `initialize` 없이 `tools/call`도 된다.
 - 헬스체크 `GET /health` → `{"status":"ok","snapshot_date":...,"sample_1":"추천"}`. 규칙 로드와 판정까지 확인한다.
 - `autoDeploy: false`. 12/8 동결 후에는 수동 배포만 해서 심사 중 결과가 바뀌지 않게 한다.
+- 인증: 기본은 없음. `MCP_API_KEY` 환경변수를 넣으면 `/mcp` 호출에 `X-API-Key` 또는
+  `Authorization: Bearer` 헤더가 필요하다(`/health`는 제외). 빌더 연결 방식에 맞춰 고른다.
+- 응답 크기·속도(로컬 측정): 도구 응답 0.9~3.6KB, 처리 10ms 미만.

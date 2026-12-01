@@ -152,3 +152,32 @@ def test_health_route_reports_ok():
         r = c.get("/health")
     assert r.status_code == 200
     assert r.json()["status"] == "ok" and r.json()["sample_1"] == s.RECOMMEND
+
+
+def _call(client, **headers):
+    return client.post("/mcp", headers={"accept": "application/json, text/event-stream", **headers},
+                       json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                             "params": {"name": "sourcing_report", "arguments": {"sample_no": "2"}}})
+
+
+def test_no_api_key_means_open(monkeypatch):
+    from starlette.testclient import TestClient
+
+    from mcp_server.server import build_app
+    monkeypatch.delenv("MCP_API_KEY", raising=False)
+    with TestClient(build_app()) as c:
+        r = _call(c)
+    assert r.status_code == 200 and "비추천" in r.text
+
+
+def test_api_key_required_when_set(monkeypatch):
+    from starlette.testclient import TestClient
+
+    from mcp_server.server import build_app
+    monkeypatch.setenv("MCP_API_KEY", "secret-123")
+    with TestClient(build_app()) as c:
+        assert _call(c).status_code == 401
+        assert _call(c, **{"x-api-key": "wrong"}).status_code == 401
+        assert _call(c, **{"x-api-key": "secret-123"}).status_code == 200
+        assert _call(c, authorization="Bearer secret-123").status_code == 200
+        assert c.get("/health").status_code == 200

@@ -18,3 +18,7 @@ services:
         value: "true"
       - key: MCP_JSON_RESPONSE
         value: "true"
+      # 빌더가 'API 키 헤더' 방식을 쓰면 대시보드에서 값을 넣는다(X-API-Key 또는 Authorization: Bearer).
+      # 비워 두면 인증 없음. 값은 레포에 커밋하지 않는다.
+      - key: MCP_API_KEY
+        sync: false
