@@ -142,3 +142,13 @@ def test_mcp_tool_returns_error_text_instead_of_raising():
     from mcp_server.server import sourcing_report
     out = sourcing_report(sample_no="99")
     assert "error" in out and "입력을 확인" in out["text"]
+
+
+def test_health_route_reports_ok():
+    from starlette.testclient import TestClient
+
+    from mcp_server.server import mcp
+    with TestClient(mcp.streamable_http_app(stateless_http=True, json_response=True)) as c:
+        r = c.get("/health")
+    assert r.status_code == 200
+    assert r.json()["status"] == "ok" and r.json()["sample_1"] == s.RECOMMEND

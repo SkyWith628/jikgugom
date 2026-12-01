@@ -1,6 +1,6 @@
 """직구곰 소싱 판정 MCP 서버 (Streamable HTTP).
 
-실행:  python -m mcp_server.server            # 기본 0.0.0.0:8000/mcp
+실행:  python -m mcp_server.server            # 기본 0.0.0.0:8000/mcp, 헬스체크 /health
 도구는 service.py 의 순수 함수를 그대로 노출한다. 판정·계산은 서버가 끝내고,
 에이전트는 반환된 text 를 숫자와 판정을 바꾸지 않고 사용자에게 전달한다.
 """
@@ -10,6 +10,8 @@ from __future__ import annotations
 import os
 
 from mcp.server.mcpserver import MCPServer
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 from mcp_server import service
 from mcp_server.service import InputError
@@ -84,9 +86,25 @@ def validate_listing(title: str, tags: list[str] | str | None = None,
     return _safe(service.validate_listing, title=title, tags=tags, description=description)
 
 
+@mcp.custom_route("/health", methods=["GET"], include_in_schema=False)
+async def health(_: Request) -> JSONResponse:
+    """업타임 모니터·Render 헬스체크용. 규칙·설정이 로드돼 판정이 실제로 도는지까지 확인한다."""
+    report = service.sourcing_report(sample_no="1")
+    return JSONResponse({"status": "ok", "snapshot_date": service.SNAPSHOT_DATE,
+                         "sample_1": report["verdict"]})
+
+
+def _flag(name: str, default: bool) -> bool:
+    return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
+
+
 def main() -> None:
+    # 도구가 모두 순수 함수라 세션 상태가 필요 없다. 무상태 모드면 서버가 재시작돼도
+    # 클라이언트(빌더)의 세션이 끊기지 않고, 응답도 SSE 대신 JSON 한 번으로 끝난다.
     mcp.run(transport="streamable-http", host=os.getenv("HOST", "0.0.0.0"),
-            port=int(os.getenv("PORT", "8000")))
+            port=int(os.getenv("PORT", "8000")),
+            stateless_http=_flag("MCP_STATELESS", True),
+            json_response=_flag("MCP_JSON_RESPONSE", True))
 
 
 if __name__ == "__main__":

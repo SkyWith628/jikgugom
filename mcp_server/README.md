@@ -21,3 +21,11 @@ python -m pytest tests/test_mcp_service.py -q
 - 샘플 정의는 `mcp_server/samples.py`. 번호·판정을 바꾸면 기획서·시연 영상·테스트 기대값도 같이 바꾼다.
 - 환율·세율·수수료는 `config/costs.yaml` 기준일 스냅샷(`service.SNAPSHOT_DATE`)으로 고정한다.
 - 기존 부분과 이번 개선 부분의 구분: 커밋 `d5b46d3`(2026-11-25, 대회 시작 전) 이후 변경분이 이번 출품 작업이다.
+
+## 배포 (Render)
+
+- 이미지: `Dockerfile.mcp` (어드민 API용 `Dockerfile`과 별개). 설정: 루트의 `render.yaml`.
+- 무상태(`MCP_STATELESS=true`) + JSON 응답(`MCP_JSON_RESPONSE=true`)이 기본이다. 도구가 순수 함수라
+  세션이 필요 없고, 서버가 재시작돼도 빌더 쪽 연결이 끊기지 않는다. `initialize` 없이 `tools/call`도 된다.
+- 헬스체크 `GET /health` → `{"status":"ok","snapshot_date":...,"sample_1":"추천"}`. 규칙 로드와 판정까지 확인한다.
+- `autoDeploy: false`. 12/8 동결 후에는 수동 배포만 해서 심사 중 결과가 바뀌지 않게 한다.
