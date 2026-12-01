@@ -1,0 +1,20 @@
+# 직구곰 소싱 판정 MCP 서버 (Be My Agent 출품용)
+
+기존 직구곰의 결정론 엔진(컴플라이언스·마진)을 원격 MCP 도구로 감싼다.
+판정·계산·포맷은 서버가 끝내고, 빌더 에이전트는 결과 `text`를 그대로 전달한다.
+
+| 도구 | 하는 일 |
+| --- | --- |
+| `list_samples` | 샘플 상품과 예상 판정 |
+| `sourcing_report` | 추천/주의/비추천 판정, 이유, 권장 판매가 |
+| `quote_margin` | 원가 내역과 목표 마진 판매가 |
+| `check_compliance` | 통관 유형, KC, 금지 품목, 상표권 위험 |
+| `draft_listing` | 한국어 등록 초안 |
+
+```bash
+python -m mcp_server.server          # http://0.0.0.0:8000/mcp (PORT, HOST 환경변수)
+python -m pytest tests/test_mcp_service.py -q
+```
+
+- 환율·세율·수수료는 `config/costs.yaml` 기준일 스냅샷(`service.SNAPSHOT_DATE`)으로 고정한다.
+- 기존 부분과 이번 개선 부분의 구분: 태그 `pre-bemyagent` 이후 변경분이 이번 출품 작업이다.

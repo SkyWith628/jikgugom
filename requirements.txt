@@ -4,6 +4,7 @@ fastapi>=0.115     # 어드민 대시보드 API
 uvicorn>=0.30      # ASGI 서버
 SQLAlchemy>=2.0    # 영속화 (SQLite 기본 / PostgreSQL 전환)
 APScheduler>=3.10  # 가격·재고 점검 주기 실행(인프로세스 스케줄러)
+mcp==2.3.0         # 소싱 판정 MCP 서버 (mcp_server/, Be My Agent 출품)
 
 # 선택: real 모드에서만 필요 (없으면 자동 mock 모드)
 # 평가/콘텐츠/CS LLM은 Gemini REST 호출 → 추가 SDK 불필요(GEMINI_API_KEY만).
