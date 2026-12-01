@@ -67,3 +67,13 @@ counterfeit_risk:
   - {name: Logitech, aliases: [로지텍], review_only: true}
   - {name: Anker, aliases: [앤커], review_only: true}
   - {name: Huawei, aliases: [화웨이], review_only: true}
+
+# 등록 초안 전용 — 판정은 바꾸지 않고, 직구곰이 만든 상품명·설명·태그에서만 뺀다.
+# 셀러가 정품·상표 사용 권리를 확인하지 않은 브랜드명을 상품명에 쓰면 상표권 침해 소지가 있다.
+# (brand 필드, 위 counterfeit_risk 전체, 제목 맨 앞 영문 대문자 브랜드도 같이 뺀다: mcp_server/listing.py)
+listing_only: [Stanley, YETI, Hydro Flask, Owala, Contigo, Thermos, Tupperware, Lock&Lock, 락앤락,
+               IKEA, 이케아, Muji, 무인양품, Uniqlo, 유니클로, Zara, H&M, Lululemon, 룰루레몬,
+               The North Face, 노스페이스, Patagonia, 파타고니아, Under Armour, Puma, 푸마, New Balance, 뉴발란스,
+               Converse, 컨버스, Vans, 반스, Crocs, 크록스, Birkenstock, 버켄스탁, Skechers, Asics, 아식스,
+               Fila, 휠라, Champion, Carhartt, Levi's, Ray-Ban, 레이밴, Casio, 카시오, Swatch, Pandora, Swarovski,
+               Coach, Michael Kors, Kate Spade, MLB, Starbucks, 스타벅스, Coca-Cola, Xiaomi, Sony, Nintendo]

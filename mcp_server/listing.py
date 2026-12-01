@@ -69,13 +69,63 @@ def translate_title(title: str) -> str:
     return " ".join(out)
 
 
-def _title(product: SourceProduct) -> str:
-    core = translate_title(product.title)
-    if product.brand and normalize(product.brand) not in normalize(core):
-        core = f"{product.brand} {core}"
+# 제목 맨 앞 영문 대문자 토큰 중 브랜드가 아닌 흔한 약어(규격·소재·기능)
+_ACRONYMS = {"USB", "LED", "LEDS", "PVC", "UV", "EU", "US", "UK", "TPE", "TPU", "PU", "ABS", "PD", "GAN",
+             "RGB", "HD", "DIY", "AC", "DC", "TV", "PC", "IP", "NFC", "GPS", "LCD", "OLED", "TWS", "MAX",
+             "PRO", "NEW", "XL", "XXL", "XS", "BPA", "EVA", "PP", "PE", "PET", "PPSU", "CNC", "RC", "OEM",
+             "MINI", "SUPER", "HOT", "SALE", "FREE", "SET", "KIT", "BOX", "A4", "A5", "B5"}
+
+
+def _leading_caps_brand(title: str) -> list[str]:
+    """제목 맨 앞의 영문 대문자 단어(HOMEFISH, WEST BIKING 등)는 보통 판매자 브랜드다."""
+    out: list[str] = []
+    for tok in (title or "").split():
+        w = tok.strip(".,!?()[]【】")
+        if len(w) >= 2 and w.isascii() and w.isalpha() and w.isupper() and w not in _ACRONYMS:
+            out.append(w)
+        else:
+            break
+    return [" ".join(out)] if out else []
+
+
+def unverified_brand_terms(product: SourceProduct, rules) -> list[str]:
+    """등록 초안에서 뺄 브랜드명: brand 필드, 상표 위험 목록 전체, 초안 전용 목록, 제목 맨 앞 대문자 브랜드.
+
+    [Why] 직구곰은 셀러가 정품·상표 사용 권리를 가졌는지 모른다. 확인 안 된 브랜드명이 상품명에 들어가면
+          상표권 침해 소지가 있어, 초안에서는 빼고 셀러 확인 사항으로 알린다. 판정에는 영향 없음.
+    """
+    terms: list[str] = []
+    if product.brand:
+        terms.append(product.brand)
+    for b in rules.counterfeit_brands:
+        terms.extend(b.terms)
+    terms.extend(rules.listing_only_brands)
+    terms.extend(_leading_caps_brand(product.title))
+    return [t for t in dict.fromkeys(t.strip() for t in terms) if t]
+
+
+def _strip_terms(text: str, terms: list[str]) -> tuple[str, list[str]]:
+    removed: list[str] = []
+    for t in sorted(terms, key=len, reverse=True):
+        if t.isascii():
+            body = r"[\s\-]*".join(re.escape(w) for w in t.split())
+            pat = re.compile(rf"(?i)(?<![a-z0-9]){body}(?:'s)?(?![a-z0-9])")
+        else:
+            pat = re.compile(re.escape(t))
+        if pat.search(text):
+            removed.append(t)
+            text = pat.sub(" ", text)
+    text = re.sub(r"\s{2,}", " ", text).strip(" ,-/|")
+    return text, removed
+
+
+def _title(product: SourceProduct, brand_terms: list[str]) -> tuple[str, list[str]]:
+    core, removed = _strip_terms(translate_title(product.title), brand_terms)
+    if not core:
+        core = next((CATEGORY_KO[c] for c in product.category_path if c in CATEGORY_KO), "해외 상품")
     if len(core) <= TITLE_MAX:
-        return core
-    return core[:TITLE_MAX].rsplit(" ", 1)[0].rstrip()
+        return core, removed
+    return core[:TITLE_MAX].rsplit(" ", 1)[0].rstrip(), removed
 
 
 def _tags(title_ko: str, product: SourceProduct) -> list[str]:
@@ -96,20 +146,24 @@ def _tags(title_ko: str, product: SourceProduct) -> list[str]:
 
 
 def build_listing(product: SourceProduct, c: ComplianceResult, *, sale_price_krw: int,
-                  channel: str) -> dict:
-    title_ko = _title(product)
+                  channel: str, brand_terms: list[str] | None = None) -> dict:
+    brand_terms = brand_terms or []
+    title_ko, removed = _title(product, brand_terms)
     tags = _tags(title_ko, product)
     notices = [n for _, n in REQUIRED_NOTICES]
     if c.customs_type is CustomsType.GENERAL:
         notices.append("판매가에 관세·부가세가 포함되어 있어 받으실 때 추가로 내실 세금은 없습니다.")
     desc_ko = translate_title(product.description) if product.description else ""
+    desc_ko, removed_d = _strip_terms(desc_ko, brand_terms)
+    source_text = product.title + (f". {product.description}" if product.description else "")
+    source_text, removed_s = _strip_terms(source_text, brand_terms)
+    removed = list(dict.fromkeys([*removed, *removed_d, *removed_s]))
     if re.search(r"[A-Za-z]{3,}", re.sub(r"\b[\w.%-]*\d[\w.%-]*\b", "", desc_ko)):
         desc_ko = ""   # 사전에 없는 영어 단어가 섞이면 어색하므로 소개 문장은 빼고 원문만 둔다
     parts = [f"<h3>{html.escape(title_ko)}</h3>"]
     if desc_ko:
         parts.append(f"<p>{html.escape(desc_ko)}</p>")
-    parts.append(f"<p class=\"source\">원문: {html.escape(product.title)}"
-                 + (f". {html.escape(product.description)}" if product.description else "") + "</p>")
+    parts.append(f"<p class=\"source\">원문: {html.escape(source_text)}</p>")
     parts.append("<h4>구매 전 확인해 주세요</h4>")
     parts.append("<ul>" + "".join(f"<li>{html.escape(n)}</li>" for n in notices) + "</ul>")
     parts.append("<p class=\"tags\">" + " ".join(f"#{t}" for t in tags) + "</p>")
@@ -117,8 +171,12 @@ def build_listing(product: SourceProduct, c: ComplianceResult, *, sale_price_krw
     seller_warnings = [r.message for r in c.reasons]   # 셀러용(상세페이지에 넣지 않음)
     if c.requires_kc:
         seller_warnings.append("등록 전에 KC 인증번호 확보 필요")
+    if removed:
+        seller_warnings.append(
+            f"상품명·설명에서 브랜드명({', '.join(removed)})을 뺐습니다. "
+            "정품이고 상표 사용 권리를 확인한 경우에만 직접 넣으세요")
     return {"title_ko": title_ko, "tags": tags, "description_html": "\n".join(parts),
-            "notices": notices, "seller_warnings": seller_warnings,
+            "notices": notices, "seller_warnings": seller_warnings, "removed_brands": removed,
             "price_krw": sale_price_krw, "channel": channel}
 
 

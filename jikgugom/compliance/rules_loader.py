@@ -69,6 +69,8 @@ class RuleSet:
     hs_keywords: list[tuple[str, tuple[str, ...]]] = field(default_factory=list)  # (HS, 단서들)
     prohibited_exceptions: list[str] = field(default_factory=list)  # 금지 키워드 오탐 예외 구절
     # 보수 판정: True 면 safe_categories 로 안전 품목임이 확인된 상품만 PASS, 나머지는 REVIEW(UNCLASSIFIED)
+    # 등록 초안 상품명·설명에서 뺄 브랜드명(판정에는 쓰지 않음). brands.yaml listing_only
+    listing_only_brands: list[str] = field(default_factory=list)
     require_safe_class: bool = False
     safe_categories: list[KcCategory] = field(default_factory=list)
 
@@ -173,6 +175,7 @@ def load_ruleset(rules_dir: Path | None = None) -> RuleSet:
         banned_patterns=patterns,
         kc_categories=kc_categories,
         counterfeit_brands=counterfeit,
+        listing_only_brands=[str(b) for b in (brands.get("listing_only") or [])],
         duty_free_limit_usd=Decimal(str(
             customs.get("duty_free_limit_usd", customs.get("list_clearance_limit_usd", 150)))),
         us_express_duty_free_limit_usd=Decimal(str(

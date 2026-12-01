@@ -316,7 +316,8 @@ def draft_listing(*, channel: str = "naver", **product_args) -> dict:
         raise InputError("판매 차단 품목이라 등록 초안을 만들지 않습니다: "
                          + "; ".join(r.message for r in c.reasons))
     q = _quote(product, c, channel, None)
-    d = listing.build_listing(product, c, sale_price_krw=int(q.sale_price_krw), channel=q.channel)
+    d = listing.build_listing(product, c, sale_price_krw=int(q.sale_price_krw), channel=q.channel,
+                              brand_terms=listing.unverified_brand_terms(product, _compliance._rules))
     d["snapshot_date"] = SNAPSHOT_DATE
     d["checks"] = listing.validate_listing(_compliance, title=d["title_ko"], tags=d["tags"],
                                            description=d["description_html"])

@@ -214,3 +214,26 @@ def test_input_errors_are_reported_together():
         s.quote_margin(price_usd=-10)
     msg = str(e.value)
     assert "상품명이 비어" in msg and "0보다 커야" in msg
+
+
+# ── 등록 초안: 확인 안 된 브랜드명은 상품명·설명에서 뺀다(판정은 그대로) ─────────
+def test_listing_strips_unverified_brand_names():
+    d = s.draft_listing(title="Stanley cup 887ml Insulated Tumbler w/ Foldable Straw", price_usd=16.88)
+    assert "stanley" not in d["title_ko"].lower() and "Stanley" not in d["description_html"]
+    assert d["removed_brands"] == ["Stanley"]
+    assert any("Stanley" in w for w in d["seller_warnings"])
+
+
+def test_listing_strips_brand_field_and_leading_caps_brand():
+    d = s.draft_listing(title="WEST BIKING 1.2m Bicycle Security Steel Cable Lock", brand="WEST BIKING",
+                        price_usd=5.5)
+    assert "WEST" not in d["title_ko"] and "BIKING" not in d["description_html"]
+    d = s.draft_listing(title="HOMEFISH Transparent Plastic Storage Box with Lid", price_usd=14.94)
+    assert "HOMEFISH" not in d["title_ko"]
+
+
+def test_listing_keeps_acronyms_and_verdict_unchanged():
+    d = s.draft_listing(title="USB LED Desk Lamp", price_usd=10)
+    assert d["title_ko"].startswith("USB LED") and d["removed_brands"] == []
+    before = s.sourcing_report(title="Stanley cup 887ml Insulated Tumbler", price_usd=16.88)["verdict"]
+    assert before == "주의"
