@@ -141,3 +141,12 @@ def test_content_agent_as_builder(monkeypatch):
     assert o.status is ListingStatus.READY
     assert "이어폰" in o.draft.title_ko
     assert o.draft.price_krw == o.quote.sale_price_krw
+
+
+def test_outcome_carries_source_product_for_reuse():
+    """run_sourcing이 상품마다 get_product로 재조회하지 않도록 원본을 결과에 싣는다."""
+    from jikgugom.pipeline.runner import PipelineRunner
+    from jikgugom.samples import SampleChannel, SampleSource
+    outs = PipelineRunner(SampleSource(), SampleChannel()).run("Best", limit=3)
+    assert outs and all(o.product is not None and o.product.source_id == o.source_id
+                        for o in outs)

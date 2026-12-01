@@ -95,8 +95,13 @@ class ComplianceEngine:
                 f"면세 한도(USD {limit}) 초과 — 관세·부가세 전액 과세",
             ))
 
-        # ── 6. HS 미상 → REVIEW ──────────────────────────────
-        if hs_verdict is Verdict.REVIEW:
+        # ── 6. HS 미상 → REVIEW (세율이 원가에 영향을 줄 때만) ─
+        # 면세 한도 이하면 관부가세가 0이라 HS를 몰라도 원가·판매가가 같다 → 검토 불필요.
+        # 단 목록통관 배제 품목(식품·건강기능식품 등)은 수입요건 확인이 필요해 면세여도 검토.
+        # KC·금지·브랜드 검사는 위 단계에서 HS와 무관하게 이미 수행됐다.
+        requirement_check = any(tok in path for tok in self._rules.list_clearance_excluded)
+        if hs_verdict is Verdict.REVIEW and (
+                customs_type is CustomsType.GENERAL or requirement_check):
             reasons.append(Reason("HS_UNDETERMINED", "HS코드 분류 불확실 — 관세 산정 확인 필요"))
 
         verdict = Verdict.REVIEW if reasons else Verdict.PASS
