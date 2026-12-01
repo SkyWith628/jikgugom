@@ -6,7 +6,7 @@
 categories:
   - match: Wireless Devices
     verdict: review
-    message: "무선기기(블루투스·Wi-Fi) — 전파법 적합성평가(KC 전파인증) 대상 여부 확인 필요"
+    message: "블루투스·와이파이 같은 무선기기는 전파인증(KC 적합성평가) 대상인지 확인 필요"
     keywords: [bluetooth, wifi, wi-fi, wireless earbuds, wireless earphones, wireless headphones,
                wireless speaker, wireless mouse, wireless keyboard,
                블루투스, 와이파이, 무선 이어폰, 무선 헤드폰, 무선 스피커, 무선 마우스, 무선 키보드]

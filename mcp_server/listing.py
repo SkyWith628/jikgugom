@@ -103,18 +103,20 @@ def build_listing(product: SourceProduct, c: ComplianceResult, *, sale_price_krw
     if c.customs_type is CustomsType.GENERAL:
         notices.append("판매가에 관세·부가세가 포함되어 있어 받으실 때 추가로 내실 세금은 없습니다.")
     desc_ko = translate_title(product.description) if product.description else ""
+    if re.search(r"[A-Za-z]{3,}", re.sub(r"\b[\w.%-]*\d[\w.%-]*\b", "", desc_ko)):
+        desc_ko = ""   # 사전에 없는 영어 단어가 섞이면 어색하므로 소개 문장은 빼고 원문만 둔다
     parts = [f"<h3>{html.escape(title_ko)}</h3>"]
     if desc_ko:
         parts.append(f"<p>{html.escape(desc_ko)}</p>")
     parts.append(f"<p class=\"source\">원문: {html.escape(product.title)}"
-                 + (f" — {html.escape(product.description)}" if product.description else "") + "</p>")
+                 + (f". {html.escape(product.description)}" if product.description else "") + "</p>")
     parts.append("<h4>구매 전 확인해 주세요</h4>")
     parts.append("<ul>" + "".join(f"<li>{html.escape(n)}</li>" for n in notices) + "</ul>")
     parts.append("<p class=\"tags\">" + " ".join(f"#{t}" for t in tags) + "</p>")
 
     seller_warnings = [r.message for r in c.reasons]   # 셀러용(상세페이지에 넣지 않음)
     if c.requires_kc:
-        seller_warnings.append("KC 인증 대상 여부를 확인한 뒤 등록하세요.")
+        seller_warnings.append("등록 전에 KC 인증번호 확보 필요")
     return {"title_ko": title_ko, "tags": tags, "description_html": "\n".join(parts),
             "notices": notices, "seller_warnings": seller_warnings,
             "price_krw": sale_price_krw, "channel": channel}

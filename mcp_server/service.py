@@ -66,11 +66,10 @@ def list_samples() -> dict:
         items.append({"sample_no": no, "title": p.title, "price_usd": str(p.price),
                       "category": p.category_path[-1], "verdict": report["verdict"]})
     lines = [f"샘플 상품 {len(items)}개 (기준일 {SNAPSHOT_DATE})"]
-    lines += [f"{it['sample_no']}. {it['title']} | ${it['price_usd']} | {it['category']} → {it['verdict']}"
+    lines += [f"{it['sample_no']}. {it['title']} (${it['price_usd']}, {it['category']}): {it['verdict']}"
               for it in items]
     counts = {v: sum(it["verdict"] == v for it in items) for v in (RECOMMEND, CAUTION, REJECT)}
     lines.append(" · ".join(f"{k} {n}개" for k, n in counts.items()))
-    lines.append('예: "샘플 1번 소싱 판정해줘"')
     return {"snapshot_date": SNAPSHOT_DATE, "samples": items, "text": "\n".join(lines)}
 
 
@@ -114,6 +113,13 @@ _CHANNEL_ALIASES = {"네이버": "naver", "스마트스토어": "naver", "네이
                     "smartstore": "naver", "쿠팡": "coupang", "coupang wing": "coupang"}
 
 
+_CHANNEL_KO = {"naver": "스마트스토어", "coupang": "쿠팡"}
+
+
+def _ch(channel: str) -> str:
+    return _CHANNEL_KO.get(channel, channel)
+
+
 def normalize_channel(channel: str | None) -> str:
     key = (channel or "naver").strip().lower()
     return _CHANNEL_ALIASES.get(key, key)
@@ -141,8 +147,8 @@ def check_compliance(**product_args) -> dict:
     product = resolve_product(**product_args)
     c = _compliance.evaluate(product)
     d = _compliance_dict(c)
-    lines = [f"[통관·판매 위험] {product.title} → {d['verdict']} ({d['customs_type']})"]
-    lines += [f"- {r['message']} ({r['rule_id']})" for r in d["reasons"]] or ["- 걸리는 규칙 없음"]
+    lines = [f"[통관·판매 위험] {product.title}: {d['verdict']}, {d['customs_type']}"]
+    lines += [f"- {r['message']}" for r in d["reasons"]] or ["- 걸리는 규칙 없음"]
     d["text"] = "\n".join(lines)
     return d
 
@@ -160,7 +166,7 @@ def _quote(product: SourceProduct, c: ComplianceResult, channel: str,
         cfg = replace(cfg, target_margin_rate=rate)
     channel = normalize_channel(channel)
     if channel not in cfg.channels:
-        raise InputError(f"지원 채널은 {', '.join(cfg.channels)} 입니다.")
+        raise InputError("판매 채널은 스마트스토어와 쿠팡만 계산할 수 있습니다.")
     return MarginEngine(cfg).quote(product, c, channel=channel)
 
 
@@ -189,8 +195,8 @@ def quote_margin(*, channel: str = "naver", target_margin_pct: float | None = No
         raise InputError("통관 금지 품목이라 판매가를 계산하지 않습니다.")
     d = _quote_dict(_quote(product, c, channel, target_margin_pct))
     d["snapshot_date"] = SNAPSHOT_DATE
-    lines = [f"[판매가] {product.title} ({d['channel']}, 기준일 {SNAPSHOT_DATE}, 환율 {d['fx_rate']}원/USD)",
-             f"- 권장 판매가 {d['sale_price_krw']:,}원 → 예상 이익 {d['profit_krw']:,}원 "
+    lines = [f"[판매가] {product.title} ({_ch(d['channel'])}, 기준일 {SNAPSHOT_DATE}, 환율 {d['fx_rate']}원/USD)",
+             f"- 권장 판매가 {d['sale_price_krw']:,}원, 예상 이익 {d['profit_krw']:,}원"
              f"(마진 {d['effective_margin_pct']:.1f}%)"]
     lines += [f"- {k} {v:,}원" for k, v in d["breakdown"].items()]
     d["text"] = "\n".join(lines)
@@ -217,15 +223,15 @@ def sourcing_report(*, channel: str = "naver", target_margin_pct: float | None =
         if market_price_krw is not None and quote["sale_price_krw"] > int(market_price_krw):
             verdict = CAUTION
             reasons.append(f"권장 판매가 {quote['sale_price_krw']:,}원이 시장가 "
-                           f"{int(market_price_krw):,}원보다 높음 — 가격 경쟁력 부족")
+                           f"{int(market_price_krw):,}원보다 높아 가격 경쟁이 어려움")
         if not reasons:
             reasons.append(f"걸리는 통관·판매 규칙 없음, {comp['customs_type']}")
 
-    lines = [f"[소싱 리포트] {product.title} → {verdict}  (기준일 {SNAPSHOT_DATE})"]
+    lines = [f"[소싱 리포트] {product.title}: {verdict} (기준일 {SNAPSHOT_DATE})"]
     lines += [f"- {r}" for r in reasons[:3]]
     if quote:
-        lines.append(f"- 권장 판매가 {quote['sale_price_krw']:,}원 / 예상 이익 {quote['profit_krw']:,}원 "
-                     f"(마진 {quote['effective_margin_pct']:.1f}%, {quote['channel']})")
+        lines.append(f"- 권장 판매가 {quote['sale_price_krw']:,}원, 예상 이익 {quote['profit_krw']:,}원"
+                     f"(마진 {quote['effective_margin_pct']:.1f}%, {_ch(quote['channel'])})")
         lines.append("- 원가 내역(환율 " + quote["fx_rate"] + "원/USD): "
                      + ", ".join(f"{k} {v:,}원" for k, v in quote["breakdown"].items()))
     return {"verdict": verdict, "reasons": reasons, "compliance": comp, "quote": quote,
@@ -247,7 +253,7 @@ def draft_listing(*, channel: str = "naver", **product_args) -> dict:
     d["snapshot_date"] = SNAPSHOT_DATE
     d["checks"] = listing.validate_listing(_compliance, title=d["title_ko"], tags=d["tags"],
                                            description=d["description_html"])
-    lines = [f"[등록 초안] {product.title} ({q.channel}, 기준일 {SNAPSHOT_DATE})",
+    lines = [f"[등록 초안] {product.title} ({_ch(q.channel)}, 기준일 {SNAPSHOT_DATE})",
              f"- 상품명({len(d['title_ko'])}자): {d['title_ko']}",
              f"- 판매가: {d['price_krw']:,}원",
              f"- 태그 {len(d['tags'])}개: " + ", ".join(d["tags"]),

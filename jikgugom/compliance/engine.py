@@ -41,12 +41,12 @@ class ComplianceEngine:
         for cat in self._rules.prohibited_categories:
             if cat in path:
                 return self._block("PROHIBITED_ITEM",
-                                   f"통관 금지 카테고리: {cat}", hs_code,
+                                   f"통관 금지 카테고리({cat})", hs_code,
                                    CustomsType.PROHIBITED)
         for kw in self._rules.prohibited_keywords:
             if contains_term(hay_prohibited, kw):
                 return self._block("PROHIBITED_ITEM",
-                                   f"통관 금지 품목 추정 키워드: {kw}", hs_code,
+                                   f"통관 금지 품목으로 보임(키워드: {kw})", hs_code,
                                    CustomsType.PROHIBITED)
 
         # ── 2. 금지어 정규식 (단락 BLOCK) ─────────────────────
@@ -64,12 +64,12 @@ class ComplianceEngine:
             in_title = first_term(title_hay, brand.terms) is not None
             if in_field or (in_title and not brand.ambiguous):
                 return self._block("COUNTERFEIT_BRAND",
-                                   f"짝퉁/라이선스 위험 브랜드: {brand.name}", hs_code,
+                                   f"가품·라이선스 분쟁이 잦은 브랜드({brand.name})라 판매 위험이 큼", hs_code,
                                    self._customs_type(product))
             if in_title:   # 일반 단어와 겹치는 브랜드명이 제목에만 있음 → 사람 확인
                 reasons.append(Reason(
                     "BRAND_AMBIGUOUS",
-                    f"상표권 위험 브랜드명({brand.name})과 같은 단어 포함 — 해당 브랜드 상품인지 확인"))
+                    f"상품명에 브랜드명 {brand.name}과 같은 단어가 있음. 실제 그 브랜드 상품인지 확인 필요"))
 
         # ── 4. KC 인증 필요 ───────────────────────────────────
         requires_kc = False
@@ -86,13 +86,13 @@ class ComplianceEngine:
         if self.to_usd(product.price, product.currency) is None:
             reasons.append(Reason(
                 "CURRENCY_UNKNOWN",
-                f"통화 {product.currency} 환산 기준 없음 — 과세로 가정, 면세 여부 확인 필요",
+                f"{product.currency} 환산 기준이 없어 과세로 계산함. 면세 여부 확인 필요",
             ))
         elif customs_type is CustomsType.GENERAL:
             limit = self.duty_free_limit_usd(self._ship_from(product), product.category_path)
             reasons.append(Reason(
                 "PRICE_OUT_OF_RANGE",
-                f"면세 한도(USD {limit}) 초과 — 관세·부가세 전액 과세",
+                f"면세 한도 {limit}달러를 넘어 관세·부가세가 붙음",
             ))
 
         # ── 6. HS 미상 → REVIEW (세율이 원가에 영향을 줄 때만) ─
@@ -102,7 +102,7 @@ class ComplianceEngine:
         requirement_check = any(tok in path for tok in self._rules.list_clearance_excluded)
         if hs_verdict is Verdict.REVIEW and (
                 customs_type is CustomsType.GENERAL or requirement_check):
-            reasons.append(Reason("HS_UNDETERMINED", "HS코드 분류 불확실 — 관세 산정 확인 필요"))
+            reasons.append(Reason("HS_UNDETERMINED", "HS코드가 확실하지 않아 관세율 확인 필요"))
 
         verdict = Verdict.REVIEW if reasons else Verdict.PASS
         return ComplianceResult(verdict, reasons, requires_kc, customs_type, hs_code)

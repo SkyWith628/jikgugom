@@ -2,8 +2,8 @@
 # pattern: 파이썬 정규식 (제목+설명에 대해 대소문자 무시 검색)
 patterns:
   - pattern: '\b(FDA|fda)\b'
-    message: "FDA 표현 — 의약품/의료기기 오인 소지"
+    message: "FDA 표현은 의약품·의료기기로 오해받을 수 있어 쓰면 안 됨"
   - pattern: '치료|의료용|질병|효능'
-    message: "의료/효능 표현 — 의약외품·의료기기 규제 대상"
+    message: "치료·효능을 내세우는 표현은 의약외품·의료기기 규제에 걸림"
   - pattern: '\b(authentic|genuine)\s+(guarantee|guaranteed)\b'
-    message: "정품 보장 표현 — 병행수입/위조 분쟁 소지"
+    message: "정품 보장 표현은 병행수입·위조 분쟁으로 번질 수 있음"

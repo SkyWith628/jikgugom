@@ -95,7 +95,7 @@
    ],
    "expect": {
     "text_contains": [
-     "coupang",
+     "쿠팡",
      "권장 판매가",
      "수입부가세"
     ]
@@ -251,7 +251,7 @@
    ],
    "expect": {
     "text_contains": [
-     "coupang",
+     "쿠팡",
      "권장 판매가"
     ]
    }
