@@ -384,6 +384,47 @@
    "expect": {
     "verdict": "비추천"
    }
+  },
+  {
+   "id": "E14",
+   "group": "최대 매입가",
+   "utterance": "샘플 5번을 쿠팡에서 45,000원에 팔 건데 현지 가격 얼마 이하로 사야 해?",
+   "calls": [
+    {
+     "tool": "max_buy_price",
+     "args": {
+      "sample_no": "5",
+      "sale_price_krw": 45000,
+      "channel": "coupang"
+     }
+    }
+   ],
+   "expect": {
+    "text_contains": [
+     "11.50달러",
+     "이하로 사야",
+     "근거(기준일"
+    ]
+   }
+  },
+  {
+   "id": "E15",
+   "group": "최대 매입가",
+   "utterance": "폰케이스 12,000원에 팔면 얼마까지 사도 돼?",
+   "calls": [
+    {
+     "tool": "max_buy_price",
+     "args": {
+      "title": "폰케이스",
+      "sale_price_krw": 12000
+     }
+    }
+   ],
+   "expect": {
+    "text_contains": [
+     "목표 마진을 낼 수 없습니다"
+    ]
+   }
   }
  ]
 }
