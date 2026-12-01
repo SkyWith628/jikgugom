@@ -34,7 +34,8 @@ def test_list_clearance_is_duty_free(engine):
 
 def test_general_clearance_applies_duty_and_vat(engine):
     p = make_source_product(price=Decimal("300.00"))
-    q = engine.quote(p, _pass(CustomsType.GENERAL, hs_code="8518.30"), fx_rate=Decimal("1380"))
+    # 8518.30(헤드폰)은 WTO 0%라 관세가 없으므로, 관세가 붙는 의류(13%)로 검증
+    q = engine.quote(p, _pass(CustomsType.GENERAL, hs_code="6109.10"), fx_rate=Decimal("1380"))
     assert q.breakdown.duty_krw > 0
     assert q.breakdown.import_vat_krw > 0
     assert q.customs_type == "general"

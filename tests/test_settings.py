@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from jikgugom.margin.config import load_margin_config
+
 from decimal import Decimal
 
 import pytest
@@ -35,7 +37,7 @@ def clean_env(monkeypatch):
 def test_defaults_are_all_mock():
     s = load_settings()
     assert s.rainforest_api_key is None and s.naver_client_id is None
-    assert s.fx_rate == Decimal("1380")
+    assert s.fx_rate == load_margin_config().fx_rate_krw_per_usd   # 기본값 = 규칙 스냅샷 과세환율
     assert s.channels == ("naver", "coupang")
     assert s.primary_channel == "naver"
     s.validate()   # 전부 mock = 유효
