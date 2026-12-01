@@ -91,6 +91,7 @@ async def health(_: Request) -> JSONResponse:
     """업타임 모니터·Render 헬스체크용. 규칙·설정이 로드돼 판정이 실제로 도는지까지 확인한다."""
     report = service.sourcing_report(sample_no="1")
     return JSONResponse({"status": "ok", "snapshot_date": service.SNAPSHOT_DATE,
+                         "snapshot_id": service.SNAPSHOT_ID,
                          "sample_1": report["verdict"]})
 
 
