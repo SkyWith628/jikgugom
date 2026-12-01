@@ -71,15 +71,18 @@ class ComplianceEngine:
                     "BRAND_AMBIGUOUS",
                     f"상품명에 브랜드명 {brand.name}과 같은 단어가 있음. 실제 그 브랜드 상품인지 확인 필요"))
 
-        # ── 4. KC 인증 필요 ───────────────────────────────────
+        # ── 4. KC 인증·수입요건 (식품 영업등록 등) ─────────────
         requires_kc = False
         for kc in self._rules.kc_categories:
-            if kc.match in path or first_term(hay, kc.keywords):
-                requires_kc = True
-                if kc.verdict == "block":
-                    return self._block("KC_REQUIRED", kc.message, hs_code,
-                                       self._customs_type(product), requires_kc=True)
-                reasons.append(Reason("KC_REQUIRED", kc.message))
+            if not (kc.match in path or first_term(hay, kc.keywords)):
+                continue
+            if kc.unless and first_term(hay, kc.unless):
+                continue
+            requires_kc = requires_kc or kc.requires_kc
+            if kc.verdict == "block":
+                return self._block(kc.rule_id, kc.message, hs_code,
+                                   self._customs_type(product), requires_kc=kc.requires_kc)
+            reasons.append(Reason(kc.rule_id, kc.message))
 
         # ── 5. 면세 한도 초과 (과세) → REVIEW ────────────────
         customs_type = self._customs_type(product)

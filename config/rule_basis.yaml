@@ -32,6 +32,16 @@ rules:
     basis: "전파법 적합성평가 대상(블루투스·와이파이 등 무선기기). 구매대행 면제 범위는 미확인"
     level: secondary
     check: "국립전파연구원"
+  KC_ELECTRIC:
+    basis: "가정용 전기제품은 전기용품 안전관리 대상. KC 마크 없는 제품은 시행규칙 별표13 특례 품목만 구매대행 가능"
+    level: secondary
+    url: "https://www.kats.go.kr/content.do?cmsid=44"
+    check: "국가기술표준원 전기용품 안전관리제도, 제품안전정보센터"
+  IMPORT_FOOD:
+    basis: "식품·건강기능식품·음식에 닿는 기구·용기는 수입식품등 인터넷 구매대행업 영업등록 대상(수입식품안전관리 특별법)"
+    level: secondary
+    url: "https://www.mfds.go.kr/brd/m_857/view.do?seq=30357"
+    check: "식품안전나라, 수입식품정보마루"
   PRICE_OUT_OF_RANGE:
     basis: "관세청 소액물품 면세 기준: 물품가격 150달러 이하, 미국발 특송은 200달러 이하. 넘으면 전액 과세"
     level: verified

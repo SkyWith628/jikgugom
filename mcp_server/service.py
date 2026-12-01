@@ -43,9 +43,12 @@ class InputError(ValueError):
 
 
 def _mcp_ruleset():
-    """기본 규칙 + 소싱 판정 전용 추가 규칙(무선기기 전파인증 주의, rules/radio.yaml)."""
+    """기본 규칙 + 소싱 판정 전용 추가 규칙(무선기기 전파인증 rules/radio.yaml,
+    식품·식기·건강기능식품 수입요건 rules/food.yaml)."""
     rules = load_ruleset()
-    return replace(rules, kc_categories=[*rules.kc_categories, *load_extra_kc_categories("radio.yaml")])
+    return replace(rules, kc_categories=[*rules.kc_categories,
+                                         *load_extra_kc_categories("radio.yaml"),
+                                         *load_extra_kc_categories("food.yaml")])
 
 
 _compliance = ComplianceEngine(_mcp_ruleset())

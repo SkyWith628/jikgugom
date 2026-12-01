@@ -29,6 +29,12 @@ class KcCategory:
     verdict: str        # "block" | "review"
     message: str
     keywords: tuple[str, ...] = ()   # 제목·설명·카테고리 문자열에서 찾을 단서(영/한)
+    unless: tuple[str, ...] = ()     # 이 단서가 있으면 이 규칙은 건너뜀(예: '보조배터리'면 충전기 규칙 제외)
+    rule_id: str = "KC_REQUIRED"     # 판정 사유 id. KC_ 로 시작하면 requires_kc 로 표시
+
+    @property
+    def requires_kc(self) -> bool:
+        return self.rule_id.startswith("KC")
 
 
 @dataclass(frozen=True)
@@ -82,7 +88,9 @@ def _kc_categories(data: dict, name: str) -> list[KcCategory]:
         if verdict not in ("block", "review"):
             raise ValueError(f"{name}[{i}] verdict must be block/review")
         out.append(KcCategory(item["match"], verdict, item["message"],
-                              tuple(item.get("keywords") or ())))
+                              tuple(item.get("keywords") or ()),
+                              tuple(item.get("unless") or ()),
+                              str(item.get("rule_id") or "KC_REQUIRED")))
     return out
 
 

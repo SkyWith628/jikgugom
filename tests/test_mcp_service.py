@@ -8,7 +8,7 @@ from mcp_server import service as s
 
 
 SAMPLE_EXPECTED = {
-    "1": s.RECOMMEND, "2": s.REJECT, "3": s.RECOMMEND, "4": s.REJECT, "5": s.RECOMMEND,
+    "1": s.CAUTION, "2": s.REJECT, "3": s.CAUTION, "4": s.REJECT, "5": s.RECOMMEND,
     "6": s.CAUTION, "7": s.CAUTION, "8": s.REJECT, "9": s.RECOMMEND, "10": s.CAUTION,
 }
 
@@ -151,7 +151,7 @@ def test_health_route_reports_ok():
     with TestClient(mcp.streamable_http_app(stateless_http=True, json_response=True)) as c:
         r = c.get("/health")
     assert r.status_code == 200
-    assert r.json()["status"] == "ok" and r.json()["sample_1"] == s.RECOMMEND
+    assert r.json()["status"] == "ok" and r.json()["sample_1"] == s.sourcing_report(sample_no="1")["verdict"]
 
 
 def _call(client, **headers):

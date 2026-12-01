@@ -4,9 +4,9 @@
 
 ```
 샘플 상품 10개 (기준일 2026-12-08)
-1. Silicone Kitchen Utensil Set 12pcs ($18.50, Kitchen): 추천
+1. Silicone Kitchen Utensil Set 12pcs ($18.50, Kitchen): 주의
 2. USB-C Wall Charger 65W GaN ($22.00, Chargers): 비추천
-3. Stainless Steel Water Bottle 750ml ($14.00, Kitchen): 추천
+3. Stainless Steel Water Bottle 750ml ($14.00, Kitchen): 주의
 4. Nike Air Running Shoes ($45.00, Shoes): 비추천
 5. Aluminum Desk Phone Holder ($9.00, Accessories): 추천
 6. Power Bank 20000mAh PD 22.5W ($28.00, Power Banks): 주의
@@ -14,7 +14,7 @@
 8. Whitening Face Cream FDA Approved ($16.00, Beauty): 비추천
 9. Cotton Canvas Tote Bag ($12.00, Bags): 추천
 10. Supreme Comfort Memory Foam Pillow ($24.00, Bedding): 주의
-추천 4개 · 주의 3개 · 비추천 3개
+추천 2개 · 주의 5개 · 비추천 3개
 ```
 
 ### T2 · 샘플 1번 소싱 판정해줘
@@ -22,11 +22,12 @@
 `sourcing_report({"sample_no": "1"})`
 
 ```
-[소싱 리포트] Silicone Kitchen Utensil Set 12pcs: 추천 (기준일 2026-12-08)
-- 걸리는 통관·판매 규칙 없음, 면세 한도 이하(관부가세 없음)
+[소싱 리포트] Silicone Kitchen Utensil Set 12pcs: 주의 (기준일 2026-12-08)
+- 음식에 닿는 주방용품(기구·용기)은 수입식품등 인터넷 구매대행업 영업등록이 있어야 팔 수 있음
 - 권장 판매가 55,800원, 예상 이익 13,994원(마진 25.1%, 스마트스토어)
 - 원가 내역(환율 1342.82원/USD): 상품원가 26,084원, 해외배송 8,000원, 관세 0원, 수입부가세 0원, 국내배송 3,000원, 반품충당 1,023원, 최종원가 38,107원
 - 근거(기준일 2026-12-08, 규칙 값 확인일 2026-12-01):
+  · 식품·건강기능식품·음식에 닿는 기구·용기는 수입식품등 인터넷 구매대행업 영업등록 대상(수입식품안전관리 특별법) (비공식 자료 2곳 이상 일치, 출처 https://www.mfds.go.kr/brd/m_857/view.do?seq=30357, 확인처 식품안전나라, 수입식품정보마루)
   · 관세청 소액물품 면세 기준: 물품가격 150달러 이하, 미국발 특송은 200달러 이하면 관부가세 없음 (공식 원문 확인, 출처 https://www.customs.go.kr/kcs/ad/tax/BuyTaxCalculation.do?mi=2853)
 ```
 
@@ -119,6 +120,8 @@
   · 해외 배송 특성상 배송 기간이 국내 상품보다 길 수 있습니다.
   · 단순 변심 반품·교환 시 왕복 국제배송비가 발생할 수 있습니다.
   · 국내 정식 A/S가 제공되지 않을 수 있습니다.
+- 셀러 확인 사항(상세페이지에는 넣지 않음):
+  · 음식에 닿는 주방용품(기구·용기)은 수입식품등 인터넷 구매대행업 영업등록이 있어야 팔 수 있음
 - 검증: 통과
 ```
 
@@ -136,9 +139,9 @@
 
 ```
 샘플 상품 10개 (기준일 2026-12-08)
-1. Silicone Kitchen Utensil Set 12pcs ($18.50, Kitchen): 추천
+1. Silicone Kitchen Utensil Set 12pcs ($18.50, Kitchen): 주의
 2. USB-C Wall Charger 65W GaN ($22.00, Chargers): 비추천
-3. Stainless Steel Water Bottle 750ml ($14.00, Kitchen): 추천
+3. Stainless Steel Water Bottle 750ml ($14.00, Kitchen): 주의
 4. Nike Air Running Shoes ($45.00, Shoes): 비추천
 5. Aluminum Desk Phone Holder ($9.00, Accessories): 추천
 6. Power Bank 20000mAh PD 22.5W ($28.00, Power Banks): 주의
@@ -146,7 +149,7 @@
 8. Whitening Face Cream FDA Approved ($16.00, Beauty): 비추천
 9. Cotton Canvas Tote Bag ($12.00, Bags): 추천
 10. Supreme Comfort Memory Foam Pillow ($24.00, Bedding): 주의
-추천 4개 · 주의 3개 · 비추천 3개
+추천 2개 · 주의 5개 · 비추천 3개
 ```
 
 ### E2 · 샘플 목록 보여줘
@@ -155,9 +158,9 @@
 
 ```
 샘플 상품 10개 (기준일 2026-12-08)
-1. Silicone Kitchen Utensil Set 12pcs ($18.50, Kitchen): 추천
+1. Silicone Kitchen Utensil Set 12pcs ($18.50, Kitchen): 주의
 2. USB-C Wall Charger 65W GaN ($22.00, Chargers): 비추천
-3. Stainless Steel Water Bottle 750ml ($14.00, Kitchen): 추천
+3. Stainless Steel Water Bottle 750ml ($14.00, Kitchen): 주의
 4. Nike Air Running Shoes ($45.00, Shoes): 비추천
 5. Aluminum Desk Phone Holder ($9.00, Accessories): 추천
 6. Power Bank 20000mAh PD 22.5W ($28.00, Power Banks): 주의
@@ -165,7 +168,7 @@
 8. Whitening Face Cream FDA Approved ($16.00, Beauty): 비추천
 9. Cotton Canvas Tote Bag ($12.00, Bags): 추천
 10. Supreme Comfort Memory Foam Pillow ($24.00, Bedding): 주의
-추천 4개 · 주의 3개 · 비추천 3개
+추천 2개 · 주의 5개 · 비추천 3개
 ```
 
 ### E3 · 샘플 4번 소싱 판정해줘
@@ -223,11 +226,13 @@
 
 ```
 [소싱 리포트] Silicone Kitchen Utensil Set 12pcs: 주의 (기준일 2026-12-08)
+- 음식에 닿는 주방용품(기구·용기)은 수입식품등 인터넷 구매대행업 영업등록이 있어야 팔 수 있음
 - 권장 판매가 55,800원이 시장가 25,000원보다 높아 가격 경쟁이 어려움
 - 권장 판매가 55,800원, 예상 이익 13,994원(마진 25.1%, 스마트스토어)
 - 원가 내역(환율 1342.82원/USD): 상품원가 26,084원, 해외배송 8,000원, 관세 0원, 수입부가세 0원, 국내배송 3,000원, 반품충당 1,023원, 최종원가 38,107원
 - 시장가 25,000원에 팔면서 마진을 지키려면 현지 가격 4.03달러 이하로 사야 함
 - 근거(기준일 2026-12-08, 규칙 값 확인일 2026-12-01):
+  · 식품·건강기능식품·음식에 닿는 기구·용기는 수입식품등 인터넷 구매대행업 영업등록 대상(수입식품안전관리 특별법) (비공식 자료 2곳 이상 일치, 출처 https://www.mfds.go.kr/brd/m_857/view.do?seq=30357, 확인처 식품안전나라, 수입식품정보마루)
   · 관세청 소액물품 면세 기준: 물품가격 150달러 이하, 미국발 특송은 200달러 이하면 관부가세 없음 (공식 원문 확인, 출처 https://www.customs.go.kr/kcs/ad/tax/BuyTaxCalculation.do?mi=2853)
   · 셀러가 알려 준 시장가와 직구곰 권장 판매가 비교 (직구곰 자체 기준)
 ```
