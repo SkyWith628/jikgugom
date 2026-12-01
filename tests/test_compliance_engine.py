@@ -75,12 +75,40 @@ def test_review_power_bank(engine):
     assert r.requires_kc is True
 
 
-def test_review_hs_undetermined(engine):
-    p = make_source_product(title="Novelty gadget thing",
+def test_review_hs_undetermined_when_taxed(engine):
+    """면세 한도 초과(과세)면 HS 미상은 관세율을 몰라 원가 확정 불가 → REVIEW."""
+    p = make_source_product(title="Novelty gadget thing", price=Decimal("400.00"),
                             category_path=["Misc"], hs_code=None, brand="Acme")
     r = engine.evaluate(p)
     assert r.verdict is Verdict.REVIEW
     assert any(x.rule_id == "HS_UNDETERMINED" for x in r.reasons)
+
+
+def test_hs_undetermined_ignored_when_duty_free(engine):
+    """면세 한도 이하면 관부가세 0 → HS를 몰라도 원가가 같으므로 검토하지 않는다."""
+    p = make_source_product(title="Novelty gadget thing",
+                            category_path=["Misc"], hs_code=None, brand="Acme")
+    r = engine.evaluate(p)
+    assert r.verdict is Verdict.PASS
+    assert r.customs_type is CustomsType.LIST
+
+
+def test_hs_undetermined_still_reviewed_for_import_requirement_items(engine):
+    """목록통관 배제 품목(건강기능식품 등)은 면세여도 수입요건 확인을 위해 검토."""
+    p = make_source_product(title="Mystery herbal blend", category_path=["Health", "Vitamins"],
+                            hs_code=None, brand="Acme", price=Decimal("20"))
+    r = engine.evaluate(p)
+    assert r.verdict is Verdict.REVIEW
+    assert any(x.rule_id == "HS_UNDETERMINED" for x in r.reasons)
+
+
+def test_kc_still_applies_when_duty_free_and_hs_unknown(engine):
+    """면세·HS 미상이어도 KC 판정은 그대로."""
+    p = make_source_product(title="Portable power bank 10000mAh", category_path=["Misc"],
+                            hs_code=None, price=Decimal("15"))
+    r = engine.evaluate(p)
+    assert r.verdict is not Verdict.PASS
+    assert r.requires_kc is True
 
 
 def test_review_over_clearance_limit(engine):
