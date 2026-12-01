@@ -4,36 +4,36 @@
 categories:
   - match: Chargers
     verdict: block
-    message: "전기용품(충전기) — KC 안전인증 필요"
+    message: "충전기는 KC 안전인증 대상이라 인증 없이 팔 수 없음"
     keywords: [charger, chargers, wall adapter, power adapter, 충전기, 충전 어댑터]
   - match: Power Banks
     verdict: review
-    message: "보조배터리 — KC인증 + 리튬배터리 항공운송 제한 확인 필요"
+    message: "보조배터리는 KC 인증 대상이고, 리튬배터리라 항공 배송 제한도 확인해야 함"
     keywords: [power bank, powerbank, portable battery, 보조배터리]
   - match: Power Strips
     verdict: block
-    message: "전원 멀티탭 — KC 안전인증 필요"
+    message: "멀티탭·연장선은 KC 안전인증 대상이라 인증 없이 팔 수 없음"
     keywords: [power strip, extension cord, surge protector, 멀티탭, 연장선]
   - match: LED Lighting
     verdict: block
-    message: "LED 조명 — KC 안전인증 필요"
+    message: "LED 조명은 KC 안전인증 대상이라 인증 없이 팔 수 없음"
     keywords: [led lamp, led light, led strip, led bulb, led 조명, led 전구, led 램프]
   # 어린이제품 — 정부 집중관리 80개 품목(어린이 34·전기생활 34·생활화학 12) 중 어린이제품군.
   # 개인 직구는 허용되나 구매대행 사업자는 KC 미인증 판매페이지 단속 대상(2025~2027 기본계획).
   # secondary: taxtimes 2024-05-16, pointe 2025-01-22, mt 2026-03-30. 법 조문 미확인 → review
   - match: Toys
     verdict: review
-    message: "어린이제품(완구) — KC 인증 여부 확인 필요 (구매대행 단속 대상)"
+    message: "장난감은 어린이제품 KC 인증 대상인지 확인 필요(구매대행 단속 품목)"
     keywords: [toy, toys, 장난감, 완구]
   - match: Baby
     verdict: review
-    message: "어린이제품(유아용품) — KC 인증 여부 확인 필요 (구매대행 단속 대상)"
+    message: "유아용품은 어린이제품 KC 인증 대상인지 확인 필요(구매대행 단속 품목)"
     keywords: [baby stroller, baby bottle, infant, 유아용, 아기용, 신생아, 유모차]
   - match: Stationery
     verdict: review
-    message: "어린이제품(학용품) — KC 인증 여부 확인 필요 (2026-03 통관 집중검사 품목)"
+    message: "학용품은 어린이제품 KC 인증 대상인지 확인 필요(2026년 3월 통관 집중검사 품목)"
     keywords: [school supplies, pencil case, 학용품, 필통]
   - match: Electric Blankets
     verdict: block
-    message: "전기온수매트·전기장판 — KC 안전인증 필요 (정부 집중관리 품목)"
+    message: "전기장판·온수매트는 KC 안전인증 대상이라 인증 없이 팔 수 없음(정부 집중관리 품목)"
     keywords: [electric blanket, heated blanket, heating pad, 전기장판, 전기요, 온수매트]

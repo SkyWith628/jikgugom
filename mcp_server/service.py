@@ -14,6 +14,7 @@ from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 
 from jikgugom.compliance.engine import ComplianceEngine
+from jikgugom.compliance.rules_loader import load_extra_kc_categories, load_ruleset
 from jikgugom.compliance.models import ComplianceResult, CustomsType, Verdict
 from jikgugom.margin.config import load_margin_config
 from jikgugom.margin.engine import MarginEngine
@@ -41,7 +42,13 @@ class InputError(ValueError):
     """사용자 입력이 잘못됐을 때. message 는 그대로 사용자에게 보여 준다."""
 
 
-_compliance = ComplianceEngine()
+def _mcp_ruleset():
+    """기본 규칙 + 소싱 판정 전용 추가 규칙(무선기기 전파인증 주의, rules/radio.yaml)."""
+    rules = load_ruleset()
+    return replace(rules, kc_categories=[*rules.kc_categories, *load_extra_kc_categories("radio.yaml")])
+
+
+_compliance = ComplianceEngine(_mcp_ruleset())
 _margin_cfg = load_margin_config()
 
 
@@ -59,11 +66,10 @@ def list_samples() -> dict:
         items.append({"sample_no": no, "title": p.title, "price_usd": str(p.price),
                       "category": p.category_path[-1], "verdict": report["verdict"]})
     lines = [f"샘플 상품 {len(items)}개 (기준일 {SNAPSHOT_DATE})"]
-    lines += [f"{it['sample_no']}. {it['title']} | ${it['price_usd']} | {it['category']} → {it['verdict']}"
+    lines += [f"{it['sample_no']}. {it['title']} (${it['price_usd']}, {it['category']}): {it['verdict']}"
               for it in items]
     counts = {v: sum(it["verdict"] == v for it in items) for v in (RECOMMEND, CAUTION, REJECT)}
     lines.append(" · ".join(f"{k} {n}개" for k, n in counts.items()))
-    lines.append('예: "샘플 1번 소싱 판정해줘"')
     return {"snapshot_date": SNAPSHOT_DATE, "samples": items, "text": "\n".join(lines)}
 
 
@@ -77,22 +83,29 @@ def resolve_product(*, sample_no: str | int | None = None, title: str | None = N
             raise InputError(f"샘플 {sample_no}번은 없습니다. 1~{len(samples)}번 중에서 골라 주세요.")
         return samples[key]
 
+    # 상품명·가격 오류를 한 번에 모아 알려 준다(하나 고치고 다시 물으면 또 다른 오류가 나오지 않게).
+    problems: list[str] = []
     if not title or not str(title).strip():
-        raise InputError("상품명이 비어 있습니다. 예: 상품명 'Bluetooth Speaker', 가격 49.99달러")
-    if len(str(title)) > MAX_TITLE_LEN:
-        raise InputError(f"상품명이 너무 깁니다. {MAX_TITLE_LEN}자 이내로 알려 주세요.")
+        problems.append("상품명이 비어 있습니다.")
+    elif len(str(title)) > MAX_TITLE_LEN:
+        problems.append(f"상품명이 너무 깁니다. {MAX_TITLE_LEN}자 이내로 알려 주세요.")
+    price = None
     if price_usd in (None, "") or isinstance(price_usd, bool):
-        raise InputError("가격(달러)을 알려 주세요. 예: 49.99")
-    try:
-        price = Decimal(str(price_usd).strip().lstrip("$").replace(",", ""))
-    except (InvalidOperation, TypeError, ValueError):
-        raise InputError("가격을 숫자(달러)로 알려 주세요. 예: 49.99") from None
-    if not price.is_finite():
-        raise InputError("가격을 숫자(달러)로 알려 주세요. 예: 49.99")
-    if price <= 0:
-        raise InputError("가격은 0보다 커야 합니다. 예: 49.99")
-    if price > MAX_PRICE_USD:
-        raise InputError(f"가격이 {MAX_PRICE_USD:,}달러를 넘습니다. 금액을 다시 확인해 주세요.")
+        problems.append("가격(달러)이 없습니다.")
+    else:
+        try:
+            price = Decimal(str(price_usd).strip().lstrip("$").replace(",", ""))
+        except (InvalidOperation, TypeError, ValueError):
+            price = None
+        if price is None or not price.is_finite():
+            problems.append("가격은 숫자(달러)로 알려 주세요.")
+            price = None
+        elif price <= 0:
+            problems.append("가격은 0보다 커야 합니다.")
+        elif price > MAX_PRICE_USD:
+            problems.append(f"가격이 {MAX_PRICE_USD:,}달러를 넘습니다. 금액을 다시 확인해 주세요.")
+    if problems:
+        raise InputError(" ".join(problems) + " 예: 상품명 'Bluetooth Speaker', 가격 49.99달러")
     price = price.quantize(Decimal("0.01"))
     return SourceProduct(
         source="user", source_id="custom", title=str(title).strip(),
@@ -105,6 +118,13 @@ def resolve_product(*, sample_no: str | int | None = None, title: str | None = N
 
 _CHANNEL_ALIASES = {"네이버": "naver", "스마트스토어": "naver", "네이버 스마트스토어": "naver",
                     "smartstore": "naver", "쿠팡": "coupang", "coupang wing": "coupang"}
+
+
+_CHANNEL_KO = {"naver": "스마트스토어", "coupang": "쿠팡"}
+
+
+def _ch(channel: str) -> str:
+    return _CHANNEL_KO.get(channel, channel)
 
 
 def normalize_channel(channel: str | None) -> str:
@@ -134,8 +154,8 @@ def check_compliance(**product_args) -> dict:
     product = resolve_product(**product_args)
     c = _compliance.evaluate(product)
     d = _compliance_dict(c)
-    lines = [f"[통관·판매 위험] {product.title} → {d['verdict']} ({d['customs_type']})"]
-    lines += [f"- {r['message']} ({r['rule_id']})" for r in d["reasons"]] or ["- 걸리는 규칙 없음"]
+    lines = [f"[통관·판매 위험] {product.title}: {d['verdict']}, {d['customs_type']}"]
+    lines += [f"- {r['message']}" for r in d["reasons"]] or ["- 걸리는 규칙 없음"]
     d["text"] = "\n".join(lines)
     return d
 
@@ -153,7 +173,7 @@ def _quote(product: SourceProduct, c: ComplianceResult, channel: str,
         cfg = replace(cfg, target_margin_rate=rate)
     channel = normalize_channel(channel)
     if channel not in cfg.channels:
-        raise InputError(f"지원 채널은 {', '.join(cfg.channels)} 입니다.")
+        raise InputError("판매 채널은 스마트스토어와 쿠팡만 계산할 수 있습니다.")
     return MarginEngine(cfg).quote(product, c, channel=channel)
 
 
@@ -182,8 +202,8 @@ def quote_margin(*, channel: str = "naver", target_margin_pct: float | None = No
         raise InputError("통관 금지 품목이라 판매가를 계산하지 않습니다.")
     d = _quote_dict(_quote(product, c, channel, target_margin_pct))
     d["snapshot_date"] = SNAPSHOT_DATE
-    lines = [f"[판매가] {product.title} ({d['channel']}, 기준일 {SNAPSHOT_DATE}, 환율 {d['fx_rate']}원/USD)",
-             f"- 권장 판매가 {d['sale_price_krw']:,}원 → 예상 이익 {d['profit_krw']:,}원 "
+    lines = [f"[판매가] {product.title} ({_ch(d['channel'])}, 기준일 {SNAPSHOT_DATE}, 환율 {d['fx_rate']}원/USD)",
+             f"- 권장 판매가 {d['sale_price_krw']:,}원, 예상 이익 {d['profit_krw']:,}원"
              f"(마진 {d['effective_margin_pct']:.1f}%)"]
     lines += [f"- {k} {v:,}원" for k, v in d["breakdown"].items()]
     d["text"] = "\n".join(lines)
@@ -210,15 +230,17 @@ def sourcing_report(*, channel: str = "naver", target_margin_pct: float | None =
         if market_price_krw is not None and quote["sale_price_krw"] > int(market_price_krw):
             verdict = CAUTION
             reasons.append(f"권장 판매가 {quote['sale_price_krw']:,}원이 시장가 "
-                           f"{int(market_price_krw):,}원보다 높음 — 가격 경쟁력 부족")
+                           f"{int(market_price_krw):,}원보다 높아 가격 경쟁이 어려움")
         if not reasons:
             reasons.append(f"걸리는 통관·판매 규칙 없음, {comp['customs_type']}")
 
-    lines = [f"[소싱 리포트] {product.title} → {verdict}  (기준일 {SNAPSHOT_DATE})"]
+    lines = [f"[소싱 리포트] {product.title}: {verdict} (기준일 {SNAPSHOT_DATE})"]
     lines += [f"- {r}" for r in reasons[:3]]
     if quote:
-        lines.append(f"- 권장 판매가 {quote['sale_price_krw']:,}원 / 예상 이익 {quote['profit_krw']:,}원 "
-                     f"(마진 {quote['effective_margin_pct']:.1f}%, {quote['channel']})")
+        lines.append(f"- 권장 판매가 {quote['sale_price_krw']:,}원, 예상 이익 {quote['profit_krw']:,}원"
+                     f"(마진 {quote['effective_margin_pct']:.1f}%, {_ch(quote['channel'])})")
+        lines.append("- 원가 내역(환율 " + quote["fx_rate"] + "원/USD): "
+                     + ", ".join(f"{k} {v:,}원" for k, v in quote["breakdown"].items()))
     return {"verdict": verdict, "reasons": reasons, "compliance": comp, "quote": quote,
             "snapshot_date": SNAPSHOT_DATE, "snapshot_id": SNAPSHOT_ID, "text": "\n".join(lines)}
 
@@ -238,7 +260,7 @@ def draft_listing(*, channel: str = "naver", **product_args) -> dict:
     d["snapshot_date"] = SNAPSHOT_DATE
     d["checks"] = listing.validate_listing(_compliance, title=d["title_ko"], tags=d["tags"],
                                            description=d["description_html"])
-    lines = [f"[등록 초안] {product.title} ({q.channel}, 기준일 {SNAPSHOT_DATE})",
+    lines = [f"[등록 초안] {product.title} ({_ch(q.channel)}, 기준일 {SNAPSHOT_DATE})",
              f"- 상품명({len(d['title_ko'])}자): {d['title_ko']}",
              f"- 판매가: {d['price_krw']:,}원",
              f"- 태그 {len(d['tags'])}개: " + ", ".join(d["tags"]),
