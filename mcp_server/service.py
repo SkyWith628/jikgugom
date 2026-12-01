@@ -20,7 +20,7 @@ from jikgugom.margin.config import load_margin_config
 from jikgugom.margin.engine import MarginEngine
 from jikgugom.margin.models import MarginQuote
 from jikgugom.models import SourceProduct
-from mcp_server import listing
+from mcp_server import basis, listing
 from mcp_server.samples import SAMPLES
 from jikgugom.snapshot import SNAPSHOT
 
@@ -75,7 +75,9 @@ def list_samples() -> dict:
 
 def resolve_product(*, sample_no: str | int | None = None, title: str | None = None,
                     price_usd: str | float | None = None, category: str | None = None,
-                    brand: str | None = None, description: str | None = None) -> SourceProduct:
+                    brand: str | None = None, description: str | None = None,
+                    require_price: bool = True) -> SourceProduct:
+    """require_price=False 면 가격 없이도 받는다(최대 매입가처럼 가격을 구하는 도구용, 가격은 1달러로 둠)."""
     if sample_no not in (None, ""):
         key = str(sample_no).strip().lstrip("#").removesuffix("번")
         samples = _samples()
@@ -90,7 +92,9 @@ def resolve_product(*, sample_no: str | int | None = None, title: str | None = N
     elif len(str(title)) > MAX_TITLE_LEN:
         problems.append(f"상품명이 너무 깁니다. {MAX_TITLE_LEN}자 이내로 알려 주세요.")
     price = None
-    if price_usd in (None, "") or isinstance(price_usd, bool):
+    if (price_usd in (None, "") or isinstance(price_usd, bool)) and not require_price:
+        price = Decimal("1")
+    elif price_usd in (None, "") or isinstance(price_usd, bool):
         problems.append("가격(달러)이 없습니다.")
     else:
         try:
@@ -154,27 +158,52 @@ def check_compliance(**product_args) -> dict:
     product = resolve_product(**product_args)
     c = _compliance.evaluate(product)
     d = _compliance_dict(c)
+    d["basis"] = _rule_basis(c)
     lines = [f"[통관·판매 위험] {product.title}: {d['verdict']}, {d['customs_type']}"]
     lines += [f"- {r['message']}" for r in d["reasons"]] or ["- 걸리는 규칙 없음"]
+    lines += _basis_lines(d["basis"])
     d["text"] = "\n".join(lines)
     return d
 
 
+def _target_rate(target_margin_pct: float | None) -> Decimal:
+    if target_margin_pct is None:
+        return _margin_cfg.target_margin_rate
+    try:
+        rate = Decimal(str(target_margin_pct)) / 100
+    except (InvalidOperation, TypeError, ValueError):
+        raise InputError("목표 마진율은 0~60 사이 숫자(%)로 알려 주세요.") from None
+    if not rate.is_finite() or not Decimal("0") <= rate < Decimal("0.6"):
+        raise InputError("목표 마진율은 0~60% 사이로 알려 주세요.")
+    return rate
+
+
+def _channel(channel: str | None) -> str:
+    channel = normalize_channel(channel)
+    if channel not in _margin_cfg.channels:
+        raise InputError("판매 채널은 스마트스토어와 쿠팡만 계산할 수 있습니다.")
+    return channel
+
+
 def _quote(product: SourceProduct, c: ComplianceResult, channel: str,
            target_margin_pct: float | None) -> MarginQuote:
-    cfg = _margin_cfg
-    if target_margin_pct is not None:
-        try:
-            rate = Decimal(str(target_margin_pct)) / 100
-        except (InvalidOperation, TypeError, ValueError):
-            raise InputError("목표 마진율은 0~60 사이 숫자(%)로 알려 주세요.") from None
-        if not rate.is_finite() or not Decimal("0") <= rate < Decimal("0.6"):
-            raise InputError("목표 마진율은 0~60% 사이로 알려 주세요.")
-        cfg = replace(cfg, target_margin_rate=rate)
-    channel = normalize_channel(channel)
-    if channel not in cfg.channels:
-        raise InputError("판매 채널은 스마트스토어와 쿠팡만 계산할 수 있습니다.")
-    return MarginEngine(cfg).quote(product, c, channel=channel)
+    cfg = replace(_margin_cfg, target_margin_rate=_target_rate(target_margin_pct))
+    return MarginEngine(cfg).quote(product, c, channel=_channel(channel))
+
+
+def _rule_basis(c: ComplianceResult, *, market_price: bool = False) -> list[dict]:
+    """판정에 쓰인 규칙의 근거. 걸린 규칙이 없고 면세 한도 이하면 면세 기준을 근거로 단다."""
+    keys = [basis.basis_key(r.rule_id, r.message) for r in c.reasons]
+    if c.verdict is not Verdict.BLOCK and c.customs_type is CustomsType.LIST:
+        keys.append("DUTY_FREE")
+    if market_price:
+        keys.append("MARKET_PRICE")
+    return basis.for_rules(keys)
+
+
+def _basis_lines(items: list[dict]) -> list[str]:
+    return ["- 근거(기준일 " + SNAPSHOT_DATE + ", 규칙 값 확인일 " + SNAPSHOT.checked_at + "):"] + \
+        [f"  · {basis.line(b)}" for b in items]
 
 
 def _quote_dict(q: MarginQuote) -> dict:
@@ -202,10 +231,12 @@ def quote_margin(*, channel: str = "naver", target_margin_pct: float | None = No
         raise InputError("통관 금지 품목이라 판매가를 계산하지 않습니다.")
     d = _quote_dict(_quote(product, c, channel, target_margin_pct))
     d["snapshot_date"] = SNAPSHOT_DATE
+    d["basis"] = basis.for_margin(_margin_cfg, d["channel"], taxed=c.customs_type is CustomsType.GENERAL)
     lines = [f"[판매가] {product.title} ({_ch(d['channel'])}, 기준일 {SNAPSHOT_DATE}, 환율 {d['fx_rate']}원/USD)",
              f"- 권장 판매가 {d['sale_price_krw']:,}원, 예상 이익 {d['profit_krw']:,}원"
              f"(마진 {d['effective_margin_pct']:.1f}%)"]
     lines += [f"- {k} {v:,}원" for k, v in d["breakdown"].items()]
+    lines += _basis_lines(d["basis"])
     d["text"] = "\n".join(lines)
     return d
 
@@ -216,11 +247,14 @@ def sourcing_report(*, channel: str = "naver", target_margin_pct: float | None =
     차단 사유가 하나라도 있으면 비추천. 주의 사유가 있거나 권장 판매가가 시장가보다 높으면 주의.
     그 외 추천.
     """
+    if market_price_krw is not None:
+        market_price_krw = int(_sale_price(market_price_krw, "시장가"))
     product = resolve_product(**product_args)
     c = _compliance.evaluate(product)
     comp = _compliance_dict(c)
     reasons = [r["message"] for r in comp["reasons"]]
     quote = None
+    market_reason = False
 
     if c.verdict is Verdict.BLOCK:
         verdict = REJECT
@@ -229,6 +263,7 @@ def sourcing_report(*, channel: str = "naver", target_margin_pct: float | None =
         verdict = CAUTION if c.verdict is Verdict.REVIEW else RECOMMEND
         if market_price_krw is not None and quote["sale_price_krw"] > int(market_price_krw):
             verdict = CAUTION
+            market_reason = True
             reasons.append(f"권장 판매가 {quote['sale_price_krw']:,}원이 시장가 "
                            f"{int(market_price_krw):,}원보다 높아 가격 경쟁이 어려움")
         if not reasons:
@@ -241,7 +276,20 @@ def sourcing_report(*, channel: str = "naver", target_margin_pct: float | None =
                      f"(마진 {quote['effective_margin_pct']:.1f}%, {_ch(quote['channel'])})")
         lines.append("- 원가 내역(환율 " + quote["fx_rate"] + "원/USD): "
                      + ", ".join(f"{k} {v:,}원" for k, v in quote["breakdown"].items()))
+    if market_reason:
+        # 시장가에 맞춰 팔려면 얼마 이하로 사야 하는지 같이 알려 준다.
+        mb = max_buy_price(sale_price_krw=market_price_krw, channel=channel,
+                           target_margin_pct=target_margin_pct, **product_args)
+        quote["max_buy_price_usd_at_market"] = mb["max_price_usd"]
+        lines.append(f"- 시장가 {int(market_price_krw):,}원에 팔면서 마진을 지키려면 현지 가격 "
+                     f"{mb['max_price_usd']}달러 이하로 사야 함" if mb["max_price_usd"] else
+                     f"- 시장가 {int(market_price_krw):,}원으로는 공짜로 사도 배송비·수수료 때문에 목표 마진이 안 나옴")
+    rule_basis = _rule_basis(c, market_price=market_reason)
+    lines += _basis_lines(rule_basis)
+    margin_basis = (basis.for_margin(_margin_cfg, quote["channel"],
+                                     taxed=c.customs_type is CustomsType.GENERAL) if quote else [])
     return {"verdict": verdict, "reasons": reasons, "compliance": comp, "quote": quote,
+            "basis": rule_basis + margin_basis,
             "snapshot_date": SNAPSHOT_DATE, "snapshot_id": SNAPSHOT_ID, "text": "\n".join(lines)}
 
 
@@ -280,3 +328,106 @@ def validate_listing(*, title: str, tags: list[str] | None = None,
     if isinstance(tags, str):
         tags = [t for t in re.split(r"[,#\s]+", tags) if t]
     return listing.validate_listing(_compliance, title=title, tags=tags, description=description)
+
+
+MAX_SALE_PRICE_KRW = 100_000_000
+
+
+def _sale_price(sale_price_krw, label: str = "판매가") -> Decimal:
+    try:
+        v = Decimal(str(sale_price_krw).strip().replace(",", "").removesuffix("원"))
+    except (InvalidOperation, TypeError, ValueError):
+        v = None
+    if v is None or isinstance(sale_price_krw, bool) or not v.is_finite() or v <= 0:
+        raise InputError(f"{label}(원)는 0보다 큰 숫자로 알려 주세요. 예: 39,900원이면 39900")
+    if v > MAX_SALE_PRICE_KRW:
+        raise InputError(f"{label}가 {MAX_SALE_PRICE_KRW:,}원을 넘습니다. 금액을 다시 확인해 주세요.")
+    return v.quantize(Decimal("1"))
+
+
+def max_buy_price(*, sale_price_krw, channel: str = "naver", target_margin_pct: float | None = None,
+                  **product_args) -> dict:
+    """목표 마진을 지키면서 살 수 있는 현지 가격 상한(달러)을 역산한다.
+
+    판매가가 정해져 있을 때(시장가에 맞춰 팔 때) "얼마 이하로 사야 하나"에 답한다.
+    면세 한도를 넘는 순간 관부가세가 붙어 원가가 뛰므로 식 하나로 풀지 않고,
+    센트 단위 이분 탐색으로 마진이 목표 이상인 가장 높은 가격을 찾는다.
+    가격이 오를수록 원가는 줄지 않으므로(관부가세도 계단식으로만 늘어남) 탐색 결과는 항상 같다.
+    """
+    sale = _sale_price(sale_price_krw)
+    rate = _target_rate(target_margin_pct)
+    ch = _channel(channel)
+    has_price = product_args.get("sample_no") not in (None, "") or product_args.get("price_usd") not in (None, "")
+    product = resolve_product(**product_args, require_price=False)
+    c0 = _compliance.evaluate(product)
+    if c0.verdict is Verdict.BLOCK:
+        raise InputError("판매 차단 품목이라 매입가를 계산하지 않습니다: "
+                         + "; ".join(r.message for r in c0.reasons))
+
+    engine = MarginEngine(_margin_cfg)
+
+    def check(cents: int):
+        p = replace(product, price=Decimal(cents) / 100)
+        c = _compliance.evaluate(p)
+        return engine.profit_at(sale, p, c, channel=ch), c
+
+    lo, hi = 0, int(MAX_PRICE_USD * 100)        # lo = 조건을 만족하는 최대 센트(0 이면 없음)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if check(mid)[0].margin_rate >= rate:
+            lo = mid
+        else:
+            hi = mid - 1
+
+    pct = f"{(rate * 100).normalize():f}"
+    head = f"[최대 매입가] {product.title} ({_ch(ch)} {int(sale):,}원 판매, 목표 마진 {pct}%, 기준일 {SNAPSHOT_DATE})"
+    d = {"channel": ch, "sale_price_krw": int(sale), "target_margin_pct": float(rate * 100),
+         "fx_rate": str(_margin_cfg.fx_rate_krw_per_usd), "snapshot_date": SNAPSHOT_DATE,
+         "snapshot_id": SNAPSHOT_ID}
+
+    if lo == 0:
+        at_min, _ = check(1)
+        d.update(max_price_usd=None, duty_free_cap=False)
+        d["basis"] = basis.for_margin(_margin_cfg, ch, taxed=False)
+        lines = [head,
+                 f"- 이 판매가로는 목표 마진을 낼 수 없습니다. 상품을 거의 공짜로 사도 마진이 "
+                 f"{at_min.margin_rate * 100:.1f}%입니다(배송비·수수료만으로 {int(at_min.final_cost_krw):,}원).",
+                 "- 판매가를 올리거나 목표 마진을 낮춰 다시 계산해 보세요."]
+        lines += _basis_lines(d["basis"])
+        d["text"] = "\n".join(lines)
+        return d
+
+    best, c_best = check(lo)
+    max_usd = (Decimal(lo) / 100).quantize(Decimal("0.01"))
+    # 바로 위 1센트에서 면세 한도를 넘어 과세로 바뀌면, 상한을 정한 건 면세 한도다.
+    over = replace(product, price=max_usd + Decimal("0.01"))
+    cap = (c_best.customs_type is CustomsType.LIST
+           and _compliance.evaluate(over).customs_type is CustomsType.GENERAL)
+    d.update(max_price_usd=str(max_usd), max_price_krw=int((max_usd * _margin_cfg.fx_rate_krw_per_usd)
+                                                           .quantize(Decimal("1"))),
+             profit_krw=int(best.profit_krw), effective_margin_pct=float(best.margin_rate * 100),
+             customs_type=_CUSTOMS_KO[c_best.customs_type], duty_free_cap=cap)
+    d["basis"] = _rule_basis(c_best) + basis.for_margin(
+        _margin_cfg, ch, taxed=c_best.customs_type is CustomsType.GENERAL)
+
+    lines = [head,
+             f"- 현지 가격 {max_usd}달러(약 {d['max_price_krw']:,}원) 이하로 사야 합니다. "
+             f"이 가격이면 예상 이익 {d['profit_krw']:,}원(마진 {d['effective_margin_pct']:.1f}%), "
+             f"{d['customs_type']}."]
+    if cap:
+        lines.append(f"- 상한은 면세 한도에 걸려 있습니다. {max_usd}달러를 넘으면 관부가세가 붙어 마진이 "
+                     f"목표 아래로 떨어집니다.")
+    if has_price:
+        cur = product.price
+        gap = (max_usd - cur).quantize(Decimal("0.01"))
+        d["current_price_usd"] = str(cur)
+        d["headroom_usd"] = str(gap)
+        lines.append(f"- 지금 가격 {cur}달러는 상한보다 {gap}달러 낮아 목표 마진을 맞출 수 있습니다."
+                     if gap >= 0 else
+                     f"- 지금 가격 {cur}달러는 상한보다 {-gap}달러 높아 목표 마진을 못 맞춥니다.")
+    risks = [r.message for r in c_best.reasons if r.rule_id != "PRICE_OUT_OF_RANGE"]
+    if risks:
+        lines.append("- 함께 볼 위험: " + "; ".join(risks))
+    lines += _basis_lines(d["basis"])
+    d["text"] = "\n".join(lines)
+    return d

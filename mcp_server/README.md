@@ -11,6 +11,7 @@
 | `check_compliance` | 통관 유형, KC, 금지 품목, 상표권 위험 |
 | `draft_listing` | 한국어 등록 초안(상품명, 태그 10개, 필수 고지). 서버는 LLM 없이 템플릿만 사용 |
 | `validate_listing` | 다듬은 초안의 길이·태그·필수 고지·금지어·브랜드 확인 |
+| `max_buy_price` | 정한 판매가로 목표 마진을 지키려면 현지 가격이 몇 달러 이하여야 하는지 역산 |
 
 ```bash
 python -m mcp_server.server          # http://0.0.0.0:8000/mcp (PORT, HOST 환경변수)

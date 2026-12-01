@@ -135,7 +135,7 @@ def test_mcp_server_exposes_tools():
     from mcp_server.server import mcp
     names = {t.name for t in asyncio.run(mcp.list_tools())}
     assert names == {"list_samples", "sourcing_report", "quote_margin",
-                     "check_compliance", "draft_listing", "validate_listing"}
+                     "check_compliance", "draft_listing", "validate_listing", "max_buy_price"}
 
 
 def test_mcp_tool_returns_error_text_instead_of_raising():

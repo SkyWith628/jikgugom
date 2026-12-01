@@ -1,7 +1,8 @@
 # 배포된 MCP 서버(Render) 재현성 검증 — 시나리오 T1~T8, E1~E13 을 3번씩 호출해 결과표를 남긴다.
 # - bemyagent/mcp-server 푸시: Render 자동 배포가 끝나(서버 snapshot_id 가 이 커밋 값과 같아질 때까지)
 #   기다린 뒤 검증한다.
-# - bemyagent/ 를 바꾸는 PR: 지금 배포된 서버로 스크립트를 돌려 본다.
+# - PR: 배포 서버에는 아직 PR 코드가 없으므로(새 도구를 넣으면 배포 서버엔 그 도구가 없다)
+#   PR 코드로 로컬 서버를 띄워 같은 시나리오를 검증한다.
 # - 매일 09:00 KST, 그리고 Actions 탭에서 수동 실행(workflow_dispatch). 이 둘은 이 파일이
 #   기본 브랜치(main)에 있어야 동작한다.
 # 결과표는 실행 요약(Summary)과 아티팩트(verify-report)로 남는다.
@@ -12,7 +13,8 @@ on:
     branches: [bemyagent/mcp-server]
   pull_request:
     branches: [bemyagent/mcp-server]
-    paths: ["bemyagent/**", ".github/workflows/verify-deployment.yml"]
+    paths: ["bemyagent/**", "mcp_server/**", "jikgugom/**", "config/**", "requirements.txt",
+            ".github/workflows/verify-deployment.yml"]
   schedule:
     - cron: "0 0 * * *"
   workflow_dispatch:
@@ -41,10 +43,17 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements.txt
-      - name: 배포 서버 검증
+      - name: PR 코드로 로컬 서버 띄우기
+        if: github.event_name == 'pull_request'
+        run: |
+          PORT=8000 python -m mcp_server.server > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8000/health && exit 0; sleep 1; done
+          cat server.log; exit 1
+      - name: 서버 검증
         run: |
           WAIT=""
           if [ "${{ github.event_name }}" = "push" ]; then WAIT="--wait-snapshot"; fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then MCP_URL=http://localhost:8000/mcp; fi
           python bemyagent/verify_deployment.py "$MCP_URL" \
             --repeat "${{ github.event.inputs.repeat || '3' }}" --out reports $WAIT
       - name: 결과표를 실행 요약에 붙이기

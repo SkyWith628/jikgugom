@@ -28,7 +28,14 @@ def call(url: str, tool: str, args: dict) -> dict:
     with urllib.request.urlopen(req, timeout=30) as r:
         raw = r.read().decode()
     res = json.loads(raw)["result"]
-    return json.loads(res["content"][0]["text"])
+    text = res["content"][0]["text"] if res.get("content") else ""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        # 서버에 없는 도구(예: 아직 배포 전인 새 도구)나 서버 오류는 JSON 이 아닌 글로 온다.
+        # 스크립트를 죽이지 말고 그 시나리오만 실패로 남긴다.
+        return {"error": text or "빈 응답", "text": f"도구 오류: {text or '빈 응답'}",
+                "is_error": bool(res.get("isError"))}
 
 
 def check(expect: dict, results: list[dict]) -> list[str]:

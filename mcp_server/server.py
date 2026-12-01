@@ -87,6 +87,20 @@ def validate_listing(title: str, tags: list[str] | str | None = None,
     return _safe(service.validate_listing, title=title, tags=tags, description=description)
 
 
+@mcp.tool(description=(
+    "최대 매입가 역산: 정해진 판매가(sale_price_krw, 원)로 팔면서 목표 마진을 지키려면 현지 가격이 "
+    "몇 달러 이하여야 하는지 계산합니다. 면세 한도를 넘으면 관부가세까지 넣어 계산합니다. "
+    "상품은 sample_no 또는 title(+category, brand)로 지정하고, price_usd 를 주면 지금 가격과 비교합니다. "
+    "target_margin_pct 를 빼면 기본 25%."))
+def max_buy_price(sale_price_krw: int, sample_no: str | None = None, title: str | None = None,
+                  price_usd: float | None = None, category: str | None = None,
+                  brand: str | None = None, channel: str = "naver",
+                  target_margin_pct: float | None = None) -> dict:
+    return _safe(service.max_buy_price, sale_price_krw=sale_price_krw, sample_no=sample_no,
+                 title=title, price_usd=price_usd, category=category, brand=brand,
+                 channel=channel, target_margin_pct=target_margin_pct)
+
+
 @mcp.custom_route("/health", methods=["GET"], include_in_schema=False)
 async def health(_: Request) -> JSONResponse:
     """업타임 모니터·Render 헬스체크용. 규칙·설정이 로드돼 판정이 실제로 도는지까지 확인한다."""
