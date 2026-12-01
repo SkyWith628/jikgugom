@@ -80,13 +80,22 @@ class AliExpressAdapter(SourceAdapter):
         return (result.get("products") or {}).get("product") or []
 
     # ── 계약 구현 ────────────────────────────────────────────
+    # SOURCING_CATEGORY 기본값("Best")처럼 키워드가 아닌 값이 오면 키워드 검색 대신 인기상품 조회를 쓴다.
+    # (기존: "Best"를 그대로 검색어로 보내 관련 없는 상품이 섞이거나 결과가 비었다.)
+    GENERIC_CATEGORIES = frozenset({"", "best", "bestseller", "bestsellers", "hot"})
+
     def fetch_bestsellers(self, category: str, *, limit: int = 50) -> list[SourceProduct]:
-        # category 문자열을 검색 키워드로 사용(실운영: SOURCING_CATEGORY=키워드 권장)
-        result = self._request("aliexpress.affiliate.product.query", {
-            "keywords": category, "page_size": min(limit, 50), "page_no": 1,
-            **self._target_params(),
-        })
-        return [self._map(p, [category]) for p in self._products(result)[:limit]]
+        keyword = (category or "").strip()
+        params: dict[str, Any] = {"page_size": min(limit, 50), "page_no": 1,
+                                  **self._target_params()}
+        if keyword.lower() in self.GENERIC_CATEGORIES:
+            # 인기상품 API. 메서드명은 발급받은 앱 콘솔 문서로 확인 필요.
+            method, fallback = "aliexpress.affiliate.hotproduct.query", []
+        else:
+            method, fallback = "aliexpress.affiliate.product.query", [keyword]
+            params["keywords"] = keyword
+        result = self._request(method, params)
+        return [self._map(p, fallback) for p in self._products(result)[:limit]]
 
     def get_product(self, source_id: str) -> SourceProduct:
         return self._map(self._detail(source_id))

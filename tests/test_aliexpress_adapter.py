@@ -87,3 +87,31 @@ def test_unwrap_raises_on_error_response():
     with pytest.raises(AdapterError):
         a._unwrap("aliexpress.affiliate.productdetail.get",
                   {"error_response": {"code": 15, "msg": "invalid signature"}})
+
+
+def _recording_adapter(result):
+    calls = []
+    a = AliExpressAdapter("key", "secret")
+    def fake(method, params):
+        calls.append((method, params))
+        return result
+    a._request = fake                                   # type: ignore[method-assign]
+    return a, calls
+
+
+def test_generic_category_uses_hotproduct_not_keyword_search():
+    """기본값 SOURCING_CATEGORY="Best"를 검색어로 보내지 않는다."""
+    a, calls = _recording_adapter(_result({"product_id": 1, "product_title": "x",
+                                           "target_sale_price": "3.00"}))
+    a.fetch_bestsellers("Best", limit=5)
+    method, params = calls[0]
+    assert method == "aliexpress.affiliate.hotproduct.query"
+    assert "keywords" not in params
+
+
+def test_real_keyword_uses_product_query():
+    a, calls = _recording_adapter(_result())
+    a.fetch_bestsellers("silicone spatula", limit=5)
+    method, params = calls[0]
+    assert method == "aliexpress.affiliate.product.query"
+    assert params["keywords"] == "silicone spatula"

@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from enum import Enum
 from typing import Callable
@@ -49,6 +49,7 @@ class PipelineOutcome:
     evaluation: EvaluationResult | None = None
     draft: ListingDraft | None = None
     publish: PublishResult | None = None
+    product: SourceProduct | None = None   # 판정에 쓴 원본(재조회 없이 저장·모니터링에 재사용)
 
 
 # 콘텐츠 빌더 계약 — 나중에 DeepL+LLM 번역기로 교체. (product, quote, category) → draft
@@ -106,7 +107,8 @@ class PipelineRunner:
         channel_key = pricing_channel or self._ch.name
         products = self._src.fetch_bestsellers(category, limit=limit)
         return [
-            self._process(p, channel_key, auto_publish, fx_rate) for p in products
+            replace(self._process(p, channel_key, auto_publish, fx_rate), product=p)
+            for p in products
         ]
 
     def _process(

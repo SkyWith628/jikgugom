@@ -62,10 +62,13 @@ class DashboardService:
 
     # ── 소싱 파이프라인 실행 → listings 채우기 ───────────────
     def run_sourcing(self) -> None:
+        # 소스 조회가 실패하면 기존 목록을 지우기 전에 예외가 나도록, 먼저 실행하고 나서 교체한다.
+        outcomes = self._runner.run(self._settings.sourcing_category,
+                                    pricing_channel=self._channel.name, fx_rate=self._fx)
         self.repo.clear_listings()
-        for o in self._runner.run(self._settings.sourcing_category,
-                                  pricing_channel=self._channel.name, fx_rate=self._fx):
-            sp = self._source.get_product(o.source_id)   # 원본 기준가/통관 정보 보관(모니터링용)
+        for o in outcomes:
+            # 원본 기준가/통관 정보 보관(모니터링용). 판정에 쓴 상품을 재사용해 상품마다 API 재조회하지 않는다.
+            sp = o.product or self._source.get_product(o.source_id)
             rec = ListingRecord(
                 id=o.source_id, title=(o.draft.title_ko if o.draft else o.source_id),
                 status=o.status.value, note=o.note,
