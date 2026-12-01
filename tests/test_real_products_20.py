@@ -53,10 +53,10 @@ def test_real_product_verdict(no):
     verdict, must = EXPECTED[no]
     assert s.sourcing_report(**args)["verdict"] == verdict
     ids = {r["rule_id"] for r in s.check_compliance(**args)["reasons"]}
-    if verdict == "비추천":   # 차단은 첫 사유 하나만 남는다
-        assert ids == must
-    else:
-        assert must <= ids
+    assert must <= ids
+    if verdict == "비추천":   # 차단 사유가 맨 앞
+        first = s.check_compliance(**args)["reasons"][0]["rule_id"]
+        assert first in must
 
 
 def test_power_bank_hs_not_charger():

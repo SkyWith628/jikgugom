@@ -45,11 +45,14 @@ counterfeit_risk:
   - name: Pokemon IP
     aliases: [Pikachu, 피카츄]
   - name: Anime IP
-    aliases: [One Piece, 원피스 애니, Naruto, 나루토, Dragon Ball, 드래곤볼, Demon Slayer, 귀멸의 칼날, Jujutsu Kaisen, 주술회전, Doraemon, 도라에몽, Crayon Shin-chan, 짱구]
+    aliases: [One Piece, 원피스 애니, Naruto, 나루토, Dragon Ball, 드래곤볼, Demon Slayer, 귀멸의 칼날, Jujutsu Kaisen, 주술회전, Doraemon, 도라에몽, Crayon Shin-chan, Shin-chan, Shinchan, 짱구, 크레용 신짱]
   - name: Kids IP
     aliases: [Peppa Pig, 페파피그, Paw Patrol, 퍼피구조대, Pororo, 뽀로로, Tayo, 타요, Pinkfong, 핑크퐁, Baby Shark, 아기상어]
   - name: Character Brands
     aliases: [Kakao Friends, 카카오프렌즈, Ryan, 라이언 캐릭터, Line Friends, 라인프렌즈, BT21, Snoopy, 스누피, Peanuts, Barbie, 바비, Sesame Street]
+  - name: Designer Toys
+    aliases: [POP MART, Popmart, 팝마트, Labubu, 라부부, The Monsters, Molly, Skullpanda, Crybaby, Be@rbrick,
+              Bearbrick, 베어브릭, Sonny Angel, 소니엔젤, Funko, Jellycat, 젤리캣, Squishmallows, LEGO, 레고]
   - name: Luxury
     aliases: [Chanel, 샤넬, Hermes, 에르메스, Prada, 프라다, Dior, 디올, Rolex, 롤렉스, Balenciaga, 발렌시아가, Burberry, 버버리]
   # 정품 유통이 흔한 전자·생활가전 제조사 — brand 필드에 있으면 '주의'

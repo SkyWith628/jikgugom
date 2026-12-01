@@ -55,8 +55,11 @@ class ComplianceEngine:
                 return self._block("BANNED_KEYWORD", bp.message, hs_code,
                                    self._customs_type(product))
 
-        # ── 3. 짝퉁 위험 브랜드 (단락 BLOCK) ──────────────────
+        # ── 3. 짝퉁 위험 브랜드 (BLOCK) ───────────────────────
+        # 상표·KC 차단은 바로 끝내지 않고 다른 위험 사유도 함께 모은다(예: 캐릭터 머그 → 상표 + 식기).
+        # 차단 사유는 목록 맨 앞에 둔다.
         reasons: list[Reason] = []
+        blocks: list[Reason] = []
         brand_field = normalize(product.brand or "")
         title_hay = normalize(product.title or "")
         for brand in self._rules.counterfeit_brands:
@@ -69,9 +72,11 @@ class ComplianceEngine:
                 continue
             in_title = first_term(title_hay, brand.terms) is not None
             if in_field or (in_title and not brand.ambiguous):
-                return self._block("COUNTERFEIT_BRAND",
-                                   f"가품·라이선스 분쟁이 잦은 브랜드({brand.name})라 판매 위험이 큼", hs_code,
-                                   self._customs_type(product))
+                if not any(b.rule_id == "COUNTERFEIT_BRAND" for b in blocks):
+                    blocks.append(Reason(
+                        "COUNTERFEIT_BRAND",
+                        f"가품·라이선스 분쟁이 잦은 브랜드({brand.name})라 판매 위험이 큼"))
+                continue
             if in_title:   # 일반 단어와 겹치는 브랜드명이 제목에만 있음 → 사람 확인
                 reasons.append(Reason(
                     "BRAND_AMBIGUOUS",
@@ -86,9 +91,16 @@ class ComplianceEngine:
                 continue
             requires_kc = requires_kc or kc.requires_kc
             if kc.verdict == "block":
-                return self._block(kc.rule_id, kc.message, hs_code,
-                                   self._customs_type(product), requires_kc=kc.requires_kc)
-            reasons.append(Reason(kc.rule_id, kc.message))
+                blocks.append(Reason(kc.rule_id, kc.message))
+            else:
+                reasons.append(Reason(kc.rule_id, kc.message))
+
+        if blocks:
+            # KC 차단 사유가 이미 있으면 같은 KC 계열의 주의 사유는 겹치므로 뺀다
+            if any(b.rule_id.startswith("KC") for b in blocks):
+                reasons = [r for r in reasons if not r.rule_id.startswith("KC")]
+            return ComplianceResult(Verdict.BLOCK, [*blocks, *reasons], requires_kc,
+                                    self._customs_type(product), hs_code)
 
         # ── 5. 면세 한도 초과 (과세) → REVIEW ────────────────
         customs_type = self._customs_type(product)
