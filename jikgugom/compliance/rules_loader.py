@@ -75,6 +75,22 @@ def _read(name: str) -> dict:
     return data
 
 
+def _kc_categories(data: dict, name: str) -> list[KcCategory]:
+    out: list[KcCategory] = []
+    for i, item in enumerate(data.get("categories", [])):
+        verdict = item.get("verdict")
+        if verdict not in ("block", "review"):
+            raise ValueError(f"{name}[{i}] verdict must be block/review")
+        out.append(KcCategory(item["match"], verdict, item["message"],
+                              tuple(item.get("keywords") or ())))
+    return out
+
+
+def load_extra_kc_categories(name: str) -> list[KcCategory]:
+    """기본 RuleSet 에 넣지 않는 추가 인증 규칙 파일(예: radio.yaml)을 읽는다."""
+    return _kc_categories(_read(name), name)
+
+
 def _usd_table(raw) -> dict[str, Decimal]:
     table = {"USD": Decimal(1)}
     for cur, rate in (raw or {}).items():
@@ -106,13 +122,7 @@ def load_ruleset(rules_dir: Path | None = None) -> RuleSet:
         except (re.error, KeyError, TypeError) as e:
             raise ValueError(f"banned_keywords.yaml[{i}] invalid: {e}") from e
 
-    kc_categories: list[KcCategory] = []
-    for i, item in enumerate(kc.get("categories", [])):
-        verdict = item.get("verdict")
-        if verdict not in ("block", "review"):
-            raise ValueError(f"kc_required.yaml[{i}] verdict must be block/review")
-        kc_categories.append(KcCategory(item["match"], verdict, item["message"],
-                                        tuple(item.get("keywords") or ())))
+    kc_categories = _kc_categories(kc, "kc_required.yaml")
 
     counterfeit: list[Brand] = []
     for i, item in enumerate(brands.get("counterfeit_risk", [])):

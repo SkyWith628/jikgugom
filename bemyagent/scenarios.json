@@ -30,18 +30,13 @@
      "args": {
       "sample_no": "1"
      }
-    },
-    {
-     "tool": "quote_margin",
-     "args": {
-      "sample_no": "1"
-     }
     }
    ],
    "expect": {
     "verdict": "추천",
     "text_contains": [
      "권장 판매가",
+     "원가 내역",
      "최종원가"
     ]
    }
@@ -72,12 +67,6 @@
    "calls": [
     {
      "tool": "sourcing_report",
-     "args": {
-      "sample_no": "6"
-     }
-    },
-    {
-     "tool": "quote_margin",
      "args": {
       "sample_no": "6"
      }
@@ -137,7 +126,8 @@
    "expect": {
     "text_contains": [
      "권장 판매가",
-     "마진 25.0%"
+     "마진 25.0%",
+     "전파"
     ]
    }
   },
@@ -297,12 +287,6 @@
       "sample_no": "1",
       "market_price_krw": 25000
      }
-    },
-    {
-     "tool": "quote_margin",
-     "args": {
-      "sample_no": "1"
-     }
     }
    ],
    "expect": {
@@ -352,12 +336,6 @@
    "calls": [
     {
      "tool": "sourcing_report",
-     "args": {
-      "sample_no": "7"
-     }
-    },
-    {
-     "tool": "quote_margin",
      "args": {
       "sample_no": "7"
      }

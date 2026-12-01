@@ -14,6 +14,7 @@ from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 
 from jikgugom.compliance.engine import ComplianceEngine
+from jikgugom.compliance.rules_loader import load_extra_kc_categories, load_ruleset
 from jikgugom.compliance.models import ComplianceResult, CustomsType, Verdict
 from jikgugom.margin.config import load_margin_config
 from jikgugom.margin.engine import MarginEngine
@@ -41,7 +42,13 @@ class InputError(ValueError):
     """사용자 입력이 잘못됐을 때. message 는 그대로 사용자에게 보여 준다."""
 
 
-_compliance = ComplianceEngine()
+def _mcp_ruleset():
+    """기본 규칙 + 소싱 판정 전용 추가 규칙(무선기기 전파인증 주의, rules/radio.yaml)."""
+    rules = load_ruleset()
+    return replace(rules, kc_categories=[*rules.kc_categories, *load_extra_kc_categories("radio.yaml")])
+
+
+_compliance = ComplianceEngine(_mcp_ruleset())
 _margin_cfg = load_margin_config()
 
 
@@ -219,6 +226,8 @@ def sourcing_report(*, channel: str = "naver", target_margin_pct: float | None =
     if quote:
         lines.append(f"- 권장 판매가 {quote['sale_price_krw']:,}원 / 예상 이익 {quote['profit_krw']:,}원 "
                      f"(마진 {quote['effective_margin_pct']:.1f}%, {quote['channel']})")
+        lines.append("- 원가 내역(환율 " + quote["fx_rate"] + "원/USD): "
+                     + ", ".join(f"{k} {v:,}원" for k, v in quote["breakdown"].items()))
     return {"verdict": verdict, "reasons": reasons, "compliance": comp, "quote": quote,
             "snapshot_date": SNAPSHOT_DATE, "snapshot_id": SNAPSHOT_ID, "text": "\n".join(lines)}
 

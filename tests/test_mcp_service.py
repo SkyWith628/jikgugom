@@ -181,3 +181,28 @@ def test_api_key_required_when_set(monkeypatch):
         assert _call(c, **{"x-api-key": "secret-123"}).status_code == 200
         assert _call(c, authorization="Bearer secret-123").status_code == 200
         assert c.get("/health").status_code == 200
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"title": "블루투스 스피커", "price_usd": 49.99},
+    {"title": "Bluetooth Speaker", "price_usd": 49.99, "category": "Speakers"},
+    {"title": "Wireless Earbuds", "price_usd": 30},
+    {"title": "WiFi smart plug", "price_usd": 12},
+])
+def test_wireless_devices_need_radio_check(kwargs):
+    """무선기기는 전파인증 확인이 필요해 '주의'. 차단은 아니다(면제 범위 미확인)."""
+    r = s.sourcing_report(**kwargs)
+    assert r["verdict"] == s.CAUTION
+    assert any("전파" in x for x in r["reasons"])
+
+
+def test_wired_keyboard_is_not_flagged_as_wireless():
+    r = s.check_compliance(sample_no="7")
+    assert not any("전파" in x["message"] for x in r["reasons"])
+
+
+def test_sourcing_report_text_includes_cost_breakdown():
+    """판정 한 번으로 원가 내역까지 보여 준다(빌더가 quote_margin 을 또 부르지 않게)."""
+    r = s.sourcing_report(sample_no="1")
+    assert "원가 내역" in r["text"] and "최종원가" in r["text"]
+    assert "원가 내역" not in s.sourcing_report(sample_no="2")["text"]   # 비추천은 계산 안 함

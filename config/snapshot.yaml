@@ -10,6 +10,7 @@ files:
   - jikgugom/compliance/rules/prohibited.yaml
   - jikgugom/compliance/rules/banned_keywords.yaml
   - jikgugom/compliance/rules/brands.yaml
+  - jikgugom/compliance/rules/radio.yaml
 # 확인 수준: verified=공식 원문, secondary=비공식 2곳 이상 일치, estimate=추정(교체 필요)
 open_items:
   - "fx_rate_krw_per_usd 1380: estimate → 기준일 관세청 주간 과세환율로 교체"
