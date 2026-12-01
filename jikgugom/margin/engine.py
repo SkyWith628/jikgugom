@@ -100,10 +100,11 @@ class MarginEngine:
         product_cost = price * fx * cfg.fx_buffer
         intl = cfg.intl_shipping_krw
         if compliance.customs_type is CustomsType.LIST:
-            duty = Decimal(0)            # 목록통관 = 면세
+            duty = Decimal(0)            # 면세 한도 이하 = 관부가세 없음
             import_vat = Decimal(0)
-        else:                            # GENERAL = 일반통관
-            dutiable = product_cost + intl
+        else:                            # GENERAL = 면세 한도 초과 → 전액 과세
+            # 과세가격은 과세환율 기준(버퍼 없음) 물품가격 + 국제운임
+            dutiable = price * fx + intl
             duty = dutiable * cfg.duty_rate(compliance.hs_code)
             import_vat = (dutiable + duty) * cfg.import_vat_rate
         landed = product_cost + intl + duty + import_vat

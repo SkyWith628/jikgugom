@@ -1,9 +1,19 @@
-# 짝퉁/라이선스 위험 브랜드 — brand 또는 제목에 등장하면 BLOCK.
+# 짝퉁/라이선스 위험 브랜드 — brand 필드나 제목에 등장하면 BLOCK.
+# 문자열 또는 {name, aliases, ambiguous}. aliases 는 한국어 표기 등.
+# ambiguous: 일반 단어와 겹치는 이름. brand 필드에 있을 때만 차단, 제목에만 있으면 '주의'.
 counterfeit_risk:
-  - Nike
-  - Adidas
-  - Gucci
-  - Louis Vuitton
-  - Disney
-  - Pokemon
-  - Supreme
+  - name: Nike
+    aliases: [나이키]
+  - name: Adidas
+    aliases: [아디다스]
+  - name: Gucci
+    aliases: [구찌]
+  - name: Louis Vuitton
+    aliases: [루이비통, 루이 비통]
+  - name: Disney
+    aliases: [디즈니]
+  - name: Pokemon
+    aliases: [Pokémon, 포켓몬]
+  - name: Supreme
+    aliases: [슈프림]
+    ambiguous: true

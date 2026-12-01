@@ -1,0 +1,68 @@
+# 판정 근거 — 판정 결과에 "무슨 기준으로 그렇게 봤는지"를 같이 보여 주기 위한 표.
+# 규칙 값(customs.yaml, costs.yaml 등)의 확인 수준이 바뀌면 여기도 같이 고친다.
+# 이 파일도 snapshot.yaml 의 files 에 들어 있어, 바꾸면 snapshot_id 가 달라진다.
+#
+# level: verified  = 공식 원문에서 확인
+#        secondary = 공식 원문은 못 봤고, 비공식 자료 2곳 이상에서 같은 값
+#        estimate  = 추정값(기준일 전에 교체 예정)
+#        internal  = 직구곰이 정한 판단 기준(목록·키워드). 법령 전체를 대신하지 않음
+# check: 셀러가 직접 확인할 곳(선택)
+
+rules:
+  PROHIBITED_ITEM:
+    basis: "직구곰 통관 금지 품목 목록(의약품, 무기류, 담배·니코틴, 고출력 레이저 등)"
+    level: internal
+    check: "관세청 고객지원센터 125"
+  BANNED_KEYWORD:
+    basis: "직구곰 금지 표현 목록(치료·효능, FDA, 정품 보장 같은 표현)"
+    level: internal
+  COUNTERFEIT_BRAND:
+    basis: "직구곰 상표권 위험 브랜드 목록(가품·라이선스 분쟁이 잦은 브랜드)"
+    level: internal
+    check: "키프리스 https://www.kipris.or.kr/"
+  BRAND_AMBIGUOUS:
+    basis: "직구곰 상표권 위험 브랜드 목록(일반 단어와 겹치는 이름은 확인 필요로만 표시)"
+    level: internal
+    check: "키프리스 https://www.kipris.or.kr/"
+  KC_REQUIRED:
+    basis: "KC 안전인증·어린이제품 인증 대상 품목(전기용품, 어린이제품 등)"
+    level: secondary
+    check: "제품안전정보센터"
+  KC_RADIO:
+    basis: "전파법 적합성평가 대상(블루투스·와이파이 등 무선기기). 구매대행 면제 범위는 미확인"
+    level: secondary
+    check: "국립전파연구원"
+  PRICE_OUT_OF_RANGE:
+    basis: "관세청 소액물품 면세 기준: 물품가격 150달러 이하, 미국발 특송은 200달러 이하. 넘으면 전액 과세"
+    level: verified
+    url: "https://www.customs.go.kr/kcs/ad/tax/BuyTaxCalculation.do?mi=2853"
+  DUTY_FREE:
+    basis: "관세청 소액물품 면세 기준: 물품가격 150달러 이하, 미국발 특송은 200달러 이하면 관부가세 없음"
+    level: verified
+    url: "https://www.customs.go.kr/kcs/ad/tax/BuyTaxCalculation.do?mi=2853"
+  CURRENCY_UNKNOWN:
+    basis: "직구곰 통화 환산표에 없는 통화라 보수적으로 과세로 계산"
+    level: internal
+  HS_UNDETERMINED:
+    basis: "관세율은 HS코드마다 다름. 직구곰 HS 매핑에 없는 품목이라 기본 관세율로 계산"
+    level: estimate
+    check: "관세청 유니패스 품목분류 조회"
+  MARKET_PRICE:
+    basis: "셀러가 알려 준 시장가와 직구곰 권장 판매가 비교"
+    level: internal
+
+# 판매가 계산에 쓴 값. 숫자는 config/costs.yaml 에서 읽어 앞에 붙인다(여기엔 설명만).
+margin:
+  fx:
+    basis: "관세청 과세환율 대신 쓴 기본값"
+    level: estimate
+  import_vat:
+    basis: "수입부가세 = (과세가격 + 관세) × 10%, 관세청 예상세액 조회 계산식"
+    level: verified
+    url: "https://www.customs.go.kr/kcs/ad/tax/BuyTaxCalculation.do?mi=2853"
+  fee_naver:
+    basis: "스마트스토어 판매수수료와 Npay 주문관리수수료의 보수적 상한"
+    level: secondary
+  fee_coupang:
+    basis: "쿠팡 판매수수료 대표값(10.8%)에 부가세를 더한 값. 카테고리마다 다름"
+    level: estimate

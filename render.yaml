@@ -1,0 +1,26 @@
+# Render Blueprint — 소싱 판정 MCP 서버.
+# Render 대시보드 > New > Blueprint 에서 이 레포를 고르면 아래 서비스가 만들어진다.
+# 주소: https://<서비스 이름>.onrender.com/mcp   헬스체크: /health
+services:
+  - type: web
+    name: jikgugom-mcp
+    runtime: docker
+    dockerfilePath: ./Dockerfile.mcp
+    dockerContext: .
+    plan: starter            # 무료(free)는 15분 미사용 시 잠들어 첫 응답이 늦다. 심사용은 starter 이상.
+    region: singapore
+    branch: bemyagent/mcp-server
+    # 개발 기간(~12/7)에는 푸시마다 자동 배포. 12/8 동결 때 false 로 바꾸고 대시보드에서도
+    # Auto-Deploy 를 Off 로 돌린다(심사 중 결과가 바뀌지 않게).
+    autoDeploy: true
+    healthCheckPath: /health
+    numInstances: 1
+    envVars:
+      - key: MCP_STATELESS
+        value: "true"
+      - key: MCP_JSON_RESPONSE
+        value: "true"
+      # 빌더가 'API 키 헤더' 방식을 쓰면 대시보드에서 값을 넣는다(X-API-Key 또는 Authorization: Bearer).
+      # 비워 두면 인증 없음. 값은 레포에 커밋하지 않는다.
+      - key: MCP_API_KEY
+        sync: false

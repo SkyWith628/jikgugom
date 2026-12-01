@@ -37,9 +37,16 @@ class MarginConfig:
         return self.channels[channel]
 
     def duty_rate(self, hs_code: str | None) -> Decimal:
-        if hs_code and hs_code in self.duty_rates:
-            return self.duty_rates[hs_code]
-        return self.default_duty_rate
+        """HS코드 → 관세율. 가장 긴 접두어 일치(예: "6404" 가 "6404.11" 을 덮음), 없으면 기본세율."""
+        if not hs_code:
+            return self.default_duty_rate
+        code = hs_code.replace(".", "")
+        best: tuple[int, Decimal] | None = None
+        for key, rate in self.duty_rates.items():
+            k = key.replace(".", "")
+            if code.startswith(k) and (best is None or len(k) > best[0]):
+                best = (len(k), rate)
+        return best[1] if best else self.default_duty_rate
 
 
 def _dec(v) -> Decimal:

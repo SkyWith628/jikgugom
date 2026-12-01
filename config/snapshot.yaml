@@ -1,0 +1,20 @@
+# 규칙 값 스냅샷 매니페스트 — 심사 기간 재현성용.
+# snapshot_id 는 아래 files 내용의 SHA-256 앞 12자리로 기동 시 계산된다(jikgugom/snapshot.py).
+# 값을 바꾸면 id 가 바뀌므로, 판정 결과의 id 로 어떤 규칙 값으로 계산됐는지 추적할 수 있다.
+date: "2026-12-08"          # 동결 기준일 (12/11 제출 후 수정 금지 기간 동안 고정)
+checked_at: "2026-12-01"    # 값 검증일. 검증 문서: https://claude.ai/artifact/KM2qQAScXAuMr8kW8PSBgv
+files:
+  - config/costs.yaml
+  - jikgugom/compliance/rules/customs.yaml
+  - jikgugom/compliance/rules/kc_required.yaml
+  - jikgugom/compliance/rules/prohibited.yaml
+  - jikgugom/compliance/rules/banned_keywords.yaml
+  - jikgugom/compliance/rules/brands.yaml
+  - jikgugom/compliance/rules/radio.yaml
+  - config/rule_basis.yaml
+# 확인 수준: verified=공식 원문, secondary=비공식 2곳 이상 일치, estimate=추정(교체 필요)
+open_items:
+  - "fx_rate_krw_per_usd 1380: estimate → 기준일 관세청 주간 과세환율로 교체"
+  - "관세율 8504.40 / 8507.60 / 9503 / 8471: estimate → 유니패스 HS 조회로 확인"
+  - "usd_per_unit CNY·KRW: estimate → 과세환율 기준으로 교체"
+  - "미국발 200→150 하향 소문(2026-11-24 블로그): 공식 근거 없음, 고시 개정 시 반영"

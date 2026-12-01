@@ -11,6 +11,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from jikgugom.compliance.hs_classifier import HSClassifier
+from jikgugom.compliance.matching import contains_term, first_term, normalize
 from jikgugom.compliance.models import (
     ComplianceResult,
     CustomsType,
@@ -24,24 +25,28 @@ from jikgugom.models import SourceProduct
 class ComplianceEngine:
     def __init__(self, rules: RuleSet | None = None, hs: HSClassifier | None = None) -> None:
         self._rules = rules or load_ruleset()
-        self._hs = hs or HSClassifier(self._rules.hs_map)
+        self._hs = hs or HSClassifier(self._rules.hs_map, keywords=self._rules.hs_keywords)
 
     def evaluate(self, product: SourceProduct) -> ComplianceResult:
         text = f"{product.title or ''} {product.description or ''}"
-        text_low = text.lower()
         path = product.category_path or []
+        # 키워드 매칭용 문자열: 제목·설명·카테고리(사용자가 한국어로 적은 카테고리 포함)
+        hay = normalize(" ".join([text, *path]))
+        hay_prohibited = hay
+        for phrase in self._rules.prohibited_exceptions:   # "medicine cabinet" 같은 오탐 구절 제거
+            hay_prohibited = hay_prohibited.replace(phrase, " ")
         hs_code, hs_verdict = self._hs.classify(product)
 
         # ── 1. 통관 금지 (단락 BLOCK) ─────────────────────────
         for cat in self._rules.prohibited_categories:
             if cat in path:
                 return self._block("PROHIBITED_ITEM",
-                                   f"통관 금지 카테고리: {cat}", hs_code,
+                                   f"통관 금지 카테고리({cat})", hs_code,
                                    CustomsType.PROHIBITED)
         for kw in self._rules.prohibited_keywords:
-            if kw in text_low:
+            if contains_term(hay_prohibited, kw):
                 return self._block("PROHIBITED_ITEM",
-                                   f"통관 금지 품목 추정 키워드: {kw}", hs_code,
+                                   f"통관 금지 품목으로 보임(키워드: {kw})", hs_code,
                                    CustomsType.PROHIBITED)
 
         # ── 2. 금지어 정규식 (단락 BLOCK) ─────────────────────
@@ -51,49 +56,94 @@ class ComplianceEngine:
                                    self._customs_type(product))
 
         # ── 3. 짝퉁 위험 브랜드 (단락 BLOCK) ──────────────────
-        brand_hay = f"{product.brand or ''} {product.title or ''}".lower()
+        reasons: list[Reason] = []
+        brand_field = normalize(product.brand or "")
+        title_hay = normalize(product.title or "")
         for brand in self._rules.counterfeit_brands:
-            if brand.lower() in brand_hay:
+            in_field = first_term(brand_field, brand.terms) is not None
+            in_title = first_term(title_hay, brand.terms) is not None
+            if in_field or (in_title and not brand.ambiguous):
                 return self._block("COUNTERFEIT_BRAND",
-                                   f"짝퉁/라이선스 위험 브랜드: {brand}", hs_code,
+                                   f"가품·라이선스 분쟁이 잦은 브랜드({brand.name})라 판매 위험이 큼", hs_code,
                                    self._customs_type(product))
+            if in_title:   # 일반 단어와 겹치는 브랜드명이 제목에만 있음 → 사람 확인
+                reasons.append(Reason(
+                    "BRAND_AMBIGUOUS",
+                    f"상품명에 브랜드명 {brand.name}과 같은 단어가 있음. 실제 그 브랜드 상품인지 확인 필요"))
 
         # ── 4. KC 인증 필요 ───────────────────────────────────
-        reasons: list[Reason] = []
         requires_kc = False
         for kc in self._rules.kc_categories:
-            if kc.match in path:
+            if kc.match in path or first_term(hay, kc.keywords):
                 requires_kc = True
                 if kc.verdict == "block":
                     return self._block("KC_REQUIRED", kc.message, hs_code,
                                        self._customs_type(product), requires_kc=True)
                 reasons.append(Reason("KC_REQUIRED", kc.message))
 
-        # ── 5. 통관 한도 초과 (일반통관) → REVIEW ─────────────
+        # ── 5. 면세 한도 초과 (과세) → REVIEW ────────────────
         customs_type = self._customs_type(product)
-        if customs_type is CustomsType.GENERAL:
+        if self.to_usd(product.price, product.currency) is None:
+            reasons.append(Reason(
+                "CURRENCY_UNKNOWN",
+                f"{product.currency} 환산 기준이 없어 과세로 계산함. 면세 여부 확인 필요",
+            ))
+        elif customs_type is CustomsType.GENERAL:
+            limit = self.duty_free_limit_usd(self._ship_from(product), product.category_path)
             reasons.append(Reason(
                 "PRICE_OUT_OF_RANGE",
-                f"목록통관 한도(USD {self._rules.list_clearance_limit_usd}) 초과 — 일반통관 관세 확인",
+                f"면세 한도 {limit}달러를 넘어 관세·부가세가 붙음",
             ))
 
-        # ── 6. HS 미상 → REVIEW ──────────────────────────────
-        if hs_verdict is Verdict.REVIEW:
-            reasons.append(Reason("HS_UNDETERMINED", "HS코드 분류 불확실 — 관세 산정 확인 필요"))
+        # ── 6. HS 미상 → REVIEW (세율이 원가에 영향을 줄 때만) ─
+        # 면세 한도 이하면 관부가세가 0이라 HS를 몰라도 원가·판매가가 같다 → 검토 불필요.
+        # 단 목록통관 배제 품목(식품·건강기능식품 등)은 수입요건 확인이 필요해 면세여도 검토.
+        # KC·금지·브랜드 검사는 위 단계에서 HS와 무관하게 이미 수행됐다.
+        requirement_check = any(tok in path for tok in self._rules.list_clearance_excluded)
+        if hs_verdict is Verdict.REVIEW and (
+                customs_type is CustomsType.GENERAL or requirement_check):
+            reasons.append(Reason("HS_UNDETERMINED", "HS코드가 확실하지 않아 관세율 확인 필요"))
 
         verdict = Verdict.REVIEW if reasons else Verdict.PASS
         return ComplianceResult(verdict, reasons, requires_kc, customs_type, hs_code)
 
     # ── helpers ──────────────────────────────────────────────
-    def customs_type_for(self, price, currency: str) -> CustomsType:
-        """가격·통화로 통관유형 산정. 모니터 워커가 변동가에 재적용할 수 있게 공개."""
+    def to_usd(self, price, currency: str) -> Decimal | None:
+        """가격을 USD로 환산. 환산 기준이 없는 통화면 None."""
         p = price if isinstance(price, Decimal) else Decimal(str(price))
-        if currency == "USD" and p <= self._rules.list_clearance_limit_usd:
+        rate = self._rules.usd_per_unit.get((currency or "").upper())
+        return None if rate is None else p * rate
+
+    def duty_free_limit_usd(self, ship_from: str | None,
+                            category_path: list[str] | None = None) -> Decimal:
+        """면세 한도: 미국발 특송 + 목록통관 대상이면 200, 그 외(목록통관 배제 포함) 150."""
+        path = category_path or []
+        excluded = any(tok in path for tok in self._rules.list_clearance_excluded)
+        if (ship_from or "").upper() == "US" and not excluded:
+            return self._rules.us_express_duty_free_limit_usd
+        return self._rules.duty_free_limit_usd
+
+    def customs_type_for(self, price, currency: str, *, ship_from: str | None = None,
+                         category_path: list[str] | None = None) -> CustomsType:
+        """가격·통화(·발송국)로 과세 여부 산정. LIST=면세 한도 이하, GENERAL=과세.
+
+        모니터 워커가 변동가에 재적용할 수 있게 공개. ship_from 미지정이면 보수적으로 USD 150.
+        """
+        usd = self.to_usd(price, currency)
+        if usd is not None and usd <= self.duty_free_limit_usd(ship_from, category_path):
             return CustomsType.LIST
         return CustomsType.GENERAL
 
+    def _ship_from(self, product: SourceProduct) -> str | None:
+        attr = (product.attributes or {}).get("ship_from")
+        if attr:
+            return str(attr).upper()
+        return self._rules.ship_from_by_source.get((product.source or "").lower())
+
     def _customs_type(self, product: SourceProduct) -> CustomsType:
-        return self.customs_type_for(product.price, product.currency)
+        return self.customs_type_for(product.price, product.currency,
+                                     ship_from=self._ship_from(product),
+                                     category_path=product.category_path)
 
     @staticmethod
     def _block(rule_id: str, message: str, hs_code: str | None,
