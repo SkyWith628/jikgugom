@@ -19,10 +19,12 @@ from jikgugom.margin.engine import MarginEngine
 from jikgugom.margin.models import MarginQuote
 from jikgugom.models import SourceProduct
 from jikgugom.samples import SAMPLE_CATALOG
+from jikgugom.snapshot import SNAPSHOT
 
-# 심사 기간에 결과가 바뀌지 않도록 환율·세율·수수료는 기준일 스냅샷(config/costs.yaml)으로 고정한다.
-# TODO(12/8 동결 전): 실제 기준일 환율·세율로 config/costs.yaml 갱신 후 이 날짜도 맞춘다.
-SNAPSHOT_DATE = "2026-12-08"
+# 심사 기간에 결과가 바뀌지 않도록 환율·세율·수수료는 기준일 스냅샷(config/snapshot.yaml)으로 고정한다.
+# SNAPSHOT_ID 는 규칙 파일 내용 해시라, 값이 하나라도 바뀌면 id 가 달라진다.
+SNAPSHOT_DATE = SNAPSHOT.date
+SNAPSHOT_ID = SNAPSHOT.snapshot_id
 
 RECOMMEND = "추천"
 CAUTION = "주의"
@@ -87,7 +89,7 @@ def resolve_product(*, sample_no: str | int | None = None, title: str | None = N
 # ─────────────────────────────────────────────────────────────
 # 도구 본체
 # ─────────────────────────────────────────────────────────────
-_CUSTOMS_KO = {CustomsType.LIST: "목록통관(면세)", CustomsType.GENERAL: "일반통관(과세)",
+_CUSTOMS_KO = {CustomsType.LIST: "면세 한도 이하(관부가세 없음)", CustomsType.GENERAL: "면세 한도 초과(관부가세 과세)",
                CustomsType.PROHIBITED: "통관 금지"}
 _VERDICT_KO = {Verdict.PASS: "통과", Verdict.REVIEW: "주의", Verdict.BLOCK: "차단"}
 
@@ -188,7 +190,7 @@ def sourcing_report(*, channel: str = "naver", target_margin_pct: float | None =
         lines.append(f"- 권장 판매가 {quote['sale_price_krw']:,}원 / 예상 이익 {quote['profit_krw']:,}원 "
                      f"(마진 {quote['effective_margin_pct']:.1f}%, {channel})")
     return {"verdict": verdict, "reasons": reasons, "compliance": comp, "quote": quote,
-            "snapshot_date": SNAPSHOT_DATE, "text": "\n".join(lines)}
+            "snapshot_date": SNAPSHOT_DATE, "snapshot_id": SNAPSHOT_ID, "text": "\n".join(lines)}
 
 
 def draft_listing(*, channel: str = "naver", **product_args) -> dict:

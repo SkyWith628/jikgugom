@@ -69,12 +69,18 @@ class ComplianceEngine:
                                        self._customs_type(product), requires_kc=True)
                 reasons.append(Reason("KC_REQUIRED", kc.message))
 
-        # ── 5. 통관 한도 초과 (일반통관) → REVIEW ─────────────
+        # ── 5. 면세 한도 초과 (과세) → REVIEW ────────────────
         customs_type = self._customs_type(product)
-        if customs_type is CustomsType.GENERAL:
+        if self.to_usd(product.price, product.currency) is None:
+            reasons.append(Reason(
+                "CURRENCY_UNKNOWN",
+                f"통화 {product.currency} 환산 기준 없음 — 과세로 가정, 면세 여부 확인 필요",
+            ))
+        elif customs_type is CustomsType.GENERAL:
+            limit = self.duty_free_limit_usd(self._ship_from(product), product.category_path)
             reasons.append(Reason(
                 "PRICE_OUT_OF_RANGE",
-                f"목록통관 한도(USD {self._rules.list_clearance_limit_usd}) 초과 — 일반통관 관세 확인",
+                f"면세 한도(USD {limit}) 초과 — 관세·부가세 전액 과세",
             ))
 
         # ── 6. HS 미상 → REVIEW ──────────────────────────────
@@ -85,15 +91,42 @@ class ComplianceEngine:
         return ComplianceResult(verdict, reasons, requires_kc, customs_type, hs_code)
 
     # ── helpers ──────────────────────────────────────────────
-    def customs_type_for(self, price, currency: str) -> CustomsType:
-        """가격·통화로 통관유형 산정. 모니터 워커가 변동가에 재적용할 수 있게 공개."""
+    def to_usd(self, price, currency: str) -> Decimal | None:
+        """가격을 USD로 환산. 환산 기준이 없는 통화면 None."""
         p = price if isinstance(price, Decimal) else Decimal(str(price))
-        if currency == "USD" and p <= self._rules.list_clearance_limit_usd:
+        rate = self._rules.usd_per_unit.get((currency or "").upper())
+        return None if rate is None else p * rate
+
+    def duty_free_limit_usd(self, ship_from: str | None,
+                            category_path: list[str] | None = None) -> Decimal:
+        """면세 한도: 미국발 특송 + 목록통관 대상이면 200, 그 외(목록통관 배제 포함) 150."""
+        path = category_path or []
+        excluded = any(tok in path for tok in self._rules.list_clearance_excluded)
+        if (ship_from or "").upper() == "US" and not excluded:
+            return self._rules.us_express_duty_free_limit_usd
+        return self._rules.duty_free_limit_usd
+
+    def customs_type_for(self, price, currency: str, *, ship_from: str | None = None,
+                         category_path: list[str] | None = None) -> CustomsType:
+        """가격·통화(·발송국)로 과세 여부 산정. LIST=면세 한도 이하, GENERAL=과세.
+
+        모니터 워커가 변동가에 재적용할 수 있게 공개. ship_from 미지정이면 보수적으로 USD 150.
+        """
+        usd = self.to_usd(price, currency)
+        if usd is not None and usd <= self.duty_free_limit_usd(ship_from, category_path):
             return CustomsType.LIST
         return CustomsType.GENERAL
 
+    def _ship_from(self, product: SourceProduct) -> str | None:
+        attr = (product.attributes or {}).get("ship_from")
+        if attr:
+            return str(attr).upper()
+        return self._rules.ship_from_by_source.get((product.source or "").lower())
+
     def _customs_type(self, product: SourceProduct) -> CustomsType:
-        return self.customs_type_for(product.price, product.currency)
+        return self.customs_type_for(product.price, product.currency,
+                                     ship_from=self._ship_from(product),
+                                     category_path=product.category_path)
 
     @staticmethod
     def _block(rule_id: str, message: str, hs_code: str | None,

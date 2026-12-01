@@ -1,6 +1,6 @@
 # 마진엔진 비용 파라미터 — 코드와 분리(정책/시세 변동 시 여기만 갱신)
 # 환율은 운영 시 실시간 주입(quote의 fx_rate 인자) 권장. 아래는 기본값/폴백.
-fx_rate_krw_per_usd: 1380       # USD→KRW 기본 환율
+fx_rate_krw_per_usd: 1380       # USD→KRW 기본 환율. estimate: 출처 없음 → 기준일 관세청 주간 과세환율로 교체 필요
 fx_buffer: 1.05                 # 주문~발주 환율 변동 흡수 버퍼(+5%)
 
 intl_shipping_krw: 8000         # 해외(중국 AliExpress)→한국 배송비(건당 추정, 정책/배대지 시세 반영)
@@ -9,17 +9,31 @@ return_reserve_rate: 0.03       # 반품충당(도착원가의 3%)
 
 target_margin_rate: 0.25        # 목표 순마진율
 
-import_vat_rate: 0.10           # 수입 부가세(일반통관 시)
-default_duty_rate: 0.08         # 기본 관세율(HS 미매칭 시)
-duty_rates:                     # HS 6자리 → 관세율
-  "6109.10": 0.13               # 티셔츠 등 편물 의류
-  "8504.40": 0.08               # 충전기/어댑터
-  "8518.30": 0.08               # 헤드폰
-  "9503.00": 0.00               # 완구(무세)
+import_vat_rate: 0.10           # 수입 부가세 = (과세가격+관세)×10%. verified: 관세청 예상세액 조회 계산식
+default_duty_rate: 0.08         # 기본 관세율(HS 미매칭 시) — 보수적 추정
+duty_rates:                     # HS 접두어(4~6자리) → 기본관세율. 가장 긴 접두어 일치
+  "61": 0.13                    # 편물 의류(티셔츠 등). secondary: 비공식 2곳 일치
+  "62": 0.13                    # 비편물 의류. secondary
+  "6403": 0.13                  # 가죽 신발. secondary
+  "6404": 0.13                  # 섬유 갑피 신발(운동화). secondary
+  "4202": 0.08                  # 가방·지갑·케이스. secondary
+  "9102": 0.08                  # 손목시계. secondary
+  "9506": 0.08                  # 스포츠용품. secondary
+  "3304": 0.08                  # 화장품. secondary(1곳)
+  "2106.90": 0.08               # 건강기능식품. secondary(1곳)
+  "8518.30": 0.08               # 헤드폰·이어폰. secondary(1곳)
+  "8471": 0.00                  # 컴퓨터·주변기기(키보드). estimate: ITA 무세 추정, 유니패스 확인 필요
+  "8504.40": 0.08               # 충전기/어댑터. estimate: 유니패스 확인 필요
+  "8507.60": 0.08               # 리튬 보조배터리. estimate: 유니패스 확인 필요
+  "9503": 0.08                  # 완구. estimate: 기존 0%는 근거 없음 → 보수적 8%, 유니패스 확인 필요
 
 price_rounding_krw: 100         # 판매가 올림 단위
 
 channels:                       # 채널별 수수료(보수적 상한)
   naver:
-    sales_fee_rate: 0.058       # 매출연동수수료(카테고리별, 상한 적용)
-    payment_fee_rate: 0.034     # 네이버페이 결제수수료
+    # 2025-06-02 개편: 유입 경로별 판매수수료 + Npay 주문관리수수료
+    # 판매수수료 네이버플러스스토어·가격비교·일반 외부 유입 2.73%(공지)/3%(부가세 포함 표기) → 보수적 3%
+    # secondary: https://1point.kr/blog/?p=8258 (2026-11), https://inside.ampm.co.kr/insight/9786
+    sales_fee_rate: 0.03
+    # Npay 주문관리수수료 일반 등급(연매출 30억 초과) 3.63% — 보수적 상한(영세 1.947%)
+    payment_fee_rate: 0.0363
