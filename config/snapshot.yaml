@@ -12,6 +12,8 @@ files:
   - jikgugom/compliance/rules/brands.yaml
   - jikgugom/compliance/rules/radio.yaml
   - jikgugom/compliance/rules/food.yaml
+  - jikgugom/compliance/rules/kc_extended.yaml
+  - jikgugom/compliance/rules/safe_categories.yaml
   - config/rule_basis.yaml
 # 확인 수준: verified=공식 원문, secondary=비공식 2곳 이상 일치, estimate=추정(교체 필요)
 open_items:

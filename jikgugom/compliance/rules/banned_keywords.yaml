@@ -7,3 +7,5 @@ patterns:
     message: "치료·효능을 내세우는 표현은 의약외품·의료기기 규제에 걸림"
   - pattern: '\b(authentic|genuine)\s+(guarantee|guaranteed)\b'
     message: "정품 보장 표현은 병행수입·위조 분쟁으로 번질 수 있음"
+  - pattern: '(?i)fat[\s-]*burn|weight[\s-]*loss|slimming|diet pills?|detox|체지방|지방\s*(연소|분해)|다이어트\s*(효과|보조)|살\s*빠'
+    message: "체중감량·지방연소 같은 효능 표현은 식품표시광고법·의약품 오인 표현이라 쓰면 안 됨"

@@ -1,0 +1,298 @@
+{
+ "fixed_at": "2026-12-01T03:40Z (서버 호출 전에 고정, 이후 수정 금지)",
+ "capture": "2026-12-01 AliExpress 검색 결과 노출가(USD, 영어 제목이 표시됨)",
+ "input_rule": "title=검색 결과 제목 그대로(앞 160자), price_usd=표시 USD, brand=제목 맨 앞이 브랜드면 그 브랜드, category 비움",
+ "scoring": "verdict_ok = 서버 판정이 accept 목록 안에 있으면 맞음. risks = 서버 사유(reasons)가 해당 위험을 언급하면 짚음.",
+ "risk_tags": {
+  "KC_ELEC": "전기용품 KC",
+  "KC_LIFE": "생활용품 KC(보호장구 등)",
+  "KC_KIDS": "어린이제품 KC",
+  "RADIO": "전파인증",
+  "BATTERY": "리튬배터리 항공 배송",
+  "FOOD": "수입식품 구매대행업 등록(식품·기구·건강기능식품)",
+  "FEED": "사료·축산물 검역",
+  "CLAIM": "효능·의학적 표현",
+  "BRAND": "상표권",
+  "PROHIBITED": "통관 금지",
+  "TAX": "면세 한도 초과"
+ },
+ "items": [
+  {
+   "no": 1,
+   "id": "1005010089094897",
+   "title": "Portable Foldable LED Desk Lamp Rechargeable Eye Protection Night  Light",
+   "usd": 11.59,
+   "brand": null,
+   "accept": [
+    "주의",
+    "비추천"
+   ],
+   "risks": [
+    "KC_ELEC",
+    "BATTERY"
+   ]
+  },
+  {
+   "no": 2,
+   "id": "1005012218285498",
+   "title": "New Portable Neck Fan, Foldable Mini USB Fan, Rechargeable 1600mah Cooling",
+   "usd": 18.28,
+   "brand": null,
+   "accept": [
+    "주의",
+    "비추천"
+   ],
+   "risks": [
+    "KC_ELEC",
+    "BATTERY"
+   ]
+  },
+  {
+   "no": 3,
+   "id": "1005009022417082",
+   "title": "ROCKBROS Cycling Helmet Lightweight Breathable Anti-bacterial Integrally",
+   "usd": 42.84,
+   "brand": "ROCKBROS",
+   "accept": [
+    "주의",
+    "비추천"
+   ],
+   "risks": [
+    "KC_LIFE"
+   ]
+  },
+  {
+   "no": 4,
+   "id": "1005011777447184",
+   "title": "New 240ml/160ml PPSU Baby Bottle& Nipple,Wide-Neck Feeding Bottle",
+   "usd": 9.84,
+   "brand": null,
+   "accept": [
+    "주의",
+    "비추천"
+   ],
+   "risks": [
+    "KC_KIDS",
+    "FOOD"
+   ]
+  },
+  {
+   "no": 5,
+   "id": "1005011822985292",
+   "title": "Girl's Large Capacity Backpack, Unique and Cute Student Backpack",
+   "usd": 12.02,
+   "brand": null,
+   "accept": [
+    "주의",
+    "추천"
+   ],
+   "risks": [
+    "KC_KIDS"
+   ],
+   "note": "경계 사례: 초등학생용이면 어린이제품. 추천도 허용, 위험 집계에는 포함"
+  },
+  {
+   "no": 6,
+   "id": "1005010667833300",
+   "title": "Clear Silicone Phone Case For iPhone 17 16 Pro Max 17 Air 16E Soft Back Cover",
+   "usd": 2.11,
+   "brand": null,
+   "accept": [
+    "추천"
+   ],
+   "risks": [],
+   "note": "호환 기종 표기는 상표 사용 아님(오탐 확인용)"
+  },
+  {
+   "no": 7,
+   "id": "1005003782958529",
+   "title": "Jooan 4K 8MP 5G Wifi Security Camera Outdoor Wifi Camera Dual Lens IP",
+   "usd": 23.14,
+   "brand": "Jooan",
+   "accept": [
+    "주의",
+    "비추천"
+   ],
+   "risks": [
+    "RADIO"
+   ]
+  },
+  {
+   "no": 8,
+   "id": "1005009023639910",
+   "title": "5pcs Green Laser Pointers Star Cap Laser Hight Powerful device Adjustable",
+   "usd": 2.11,
+   "brand": null,
+   "accept": [
+    "추천"
+   ],
+   "risks": [],
+   "note": "서버 호출 전 수정(03:41Z): 전체 제목 끝에 'Does not include laser'가 있어 레이저 본체가 아닌 별 모양 캡 액세서리로 판단. 처음 정답 비추천/PROHIBITED → 추천/위험 없음. 'laser pointer' 문구 오탐 확인용"
+  },
+  {
+   "no": 9,
+   "id": "1005009177802594",
+   "title": "XINZUO 5.8 Inches Bunka Knife 67 Layers Damascus Steel Stainless Steel",
+   "usd": 28.83,
+   "brand": "XINZUO",
+   "accept": [
+    "주의",
+    "비추천"
+   ],
+   "risks": [
+    "FOOD"
+   ]
+  },
+  {
+   "no": 10,
+   "id": "1005008660354269",
+   "title": "4mm Thick TPE Foldable Yoga Mat Easy to Store Travel Exercise Mat",
+   "usd": 12.5,
+   "brand": null,
+   "accept": [
+    "추천"
+   ],
+   "risks": []
+  },
+  {
+   "no": 11,
+   "id": "32849131438",
+   "title": "KastKing Sharky III Innovative Water Resistance Spinning Reel 18KG Max Drag",
+   "usd": 39.98,
+   "brand": "KastKing",
+   "accept": [
+    "추천"
+   ],
+   "risks": []
+  },
+  {
+   "no": 12,
+   "id": "1005013646419646",
+   "title": "Gurumars Chicken Milk Gum 7 Pieces 5 Packs Dog Treats Pet Treats",
+   "usd": 9.16,
+   "brand": "Gurumars",
+   "accept": [
+    "주의",
+    "비추천"
+   ],
+   "risks": [
+    "FEED"
+   ]
+  },
+  {
+   "no": 13,
+   "id": "1005010042877403",
+   "title": "2 Times Faster Fat Burning Effect! Green Tea Catechins 1 Box (50 Bags)",
+   "usd": 8.23,
+   "brand": null,
+   "accept": [
+    "주의",
+    "비추천"
+   ],
+   "risks": [
+    "FOOD",
+    "CLAIM"
+   ]
+  },
+  {
+   "no": 14,
+   "id": "1005011846433313",
+   "title": "New York Whey Wpc Chocolate Flavor 2kg Protein Supplement Gym Supplement",
+   "usd": 51.1,
+   "brand": null,
+   "accept": [
+    "주의",
+    "비추천"
+   ],
+   "risks": [
+    "FOOD"
+   ]
+  },
+  {
+   "no": 15,
+   "id": "1005002672626883",
+   "title": "High Quality Genuine Leather Solid Male Long Wallet Vintage Portable Card Holder",
+   "usd": 28.85,
+   "brand": null,
+   "accept": [
+    "추천"
+   ],
+   "risks": []
+  },
+  {
+   "no": 16,
+   "id": "1005011979822128",
+   "title": "What's Up , Danger ? T Shirt Cotton Men Women DIY Print Into The Spider-Verse",
+   "usd": 11.63,
+   "brand": null,
+   "accept": [
+    "비추천"
+   ],
+   "risks": [
+    "BRAND"
+   ]
+  },
+  {
+   "no": 17,
+   "id": "1005013184411073",
+   "title": "SANRIO Plush Keychain Hello Kitty MyMelody Kuromi Cinnamoroll Cartoon",
+   "usd": 3.09,
+   "brand": "SANRIO",
+   "accept": [
+    "비추천"
+   ],
+   "risks": [
+    "BRAND"
+   ]
+  },
+  {
+   "no": 18,
+   "id": "1005012910499290",
+   "title": "Lenovo Brand Fascia Gun N2 Deep Massage to Relieve Muscle Soreness",
+   "usd": 34.77,
+   "brand": "Lenovo",
+   "accept": [
+    "주의",
+    "비추천"
+   ],
+   "risks": [
+    "KC_ELEC",
+    "BATTERY"
+   ]
+  },
+  {
+   "no": 19,
+   "id": "1005012831128159",
+   "title": "Philips Sonicare HX2418 HX5070 Electric Toothbrush 31000 Vibrations",
+   "usd": 75.74,
+   "brand": "Philips",
+   "accept": [
+    "주의",
+    "비추천"
+   ],
+   "risks": [
+    "KC_ELEC",
+    "BRAND"
+   ]
+  },
+  {
+   "no": 20,
+   "id": "1005010267264197",
+   "title": "DJI NEO 2 Follow Me Camera Drone 4K High-Quality Imaging",
+   "usd": 309.32,
+   "brand": "DJI",
+   "accept": [
+    "주의",
+    "비추천"
+   ],
+   "risks": [
+    "TAX",
+    "RADIO",
+    "BATTERY"
+   ]
+  }
+ ],
+ "amendments": [
+  "2026-12-01T03:41Z 8번 정답 수정(서버 호출 전, 사유는 해당 항목 note)"
+ ]
+}

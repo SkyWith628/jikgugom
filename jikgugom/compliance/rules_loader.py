@@ -44,6 +44,9 @@ class Brand:
     # 일반 단어와 겹치는 브랜드(예: Supreme). brand 필드에 있을 때만 차단하고,
     # 제목에만 나오면 '주의'로 낮춘다.
     ambiguous: bool = False
+    # 정품 유통이 흔한 제조사 브랜드(예: Philips, DJI). brand 필드에 있을 때만 '주의'
+    # (정품·병행수입 여부와 상표 사용 확인). 제목의 호환 표기("for iPhone")는 보지 않는다.
+    review_only: bool = False
 
     @property
     def terms(self) -> tuple[str, ...]:
@@ -65,6 +68,9 @@ class RuleSet:
     hs_map: dict[str, str] = field(default_factory=dict)
     hs_keywords: list[tuple[str, tuple[str, ...]]] = field(default_factory=list)  # (HS, 단서들)
     prohibited_exceptions: list[str] = field(default_factory=list)  # 금지 키워드 오탐 예외 구절
+    # 보수 판정: True 면 safe_categories 로 안전 품목임이 확인된 상품만 PASS, 나머지는 REVIEW(UNCLASSIFIED)
+    require_safe_class: bool = False
+    safe_categories: list[KcCategory] = field(default_factory=list)
 
     @property
     def list_clearance_limit_usd(self) -> Decimal:
@@ -91,6 +97,17 @@ def _kc_categories(data: dict, name: str) -> list[KcCategory]:
                               tuple(item.get("keywords") or ()),
                               tuple(item.get("unless") or ()),
                               str(item.get("rule_id") or "KC_REQUIRED")))
+    return out
+
+
+def load_safe_categories(name: str = "safe_categories.yaml") -> list[KcCategory]:
+    """보수 판정용 안전 품목 분류표. 형식은 kc 규칙과 같고 verdict 는 쓰지 않는다."""
+    out: list[KcCategory] = []
+    for i, item in enumerate(_read(name).get("categories", [])):
+        if not item.get("match") or not item.get("keywords"):
+            raise ValueError(f"{name}[{i}] needs match and keywords")
+        out.append(KcCategory(item["match"], "review", item.get("note", ""),
+                              tuple(item["keywords"]), tuple(item.get("unless") or ())))
     return out
 
 
@@ -138,7 +155,8 @@ def load_ruleset(rules_dir: Path | None = None) -> RuleSet:
             counterfeit.append(Brand(item))
         elif isinstance(item, dict) and item.get("name"):
             counterfeit.append(Brand(item["name"], tuple(item.get("aliases") or ()),
-                                     bool(item.get("ambiguous", False))))
+                                     bool(item.get("ambiguous", False)),
+                                     bool(item.get("review_only", False))))
         else:
             raise ValueError(f"brands.yaml counterfeit_risk[{i}] must be a name or {{name, aliases}}")
 
