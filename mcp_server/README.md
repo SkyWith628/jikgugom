@@ -17,4 +17,4 @@ python -m pytest tests/test_mcp_service.py -q
 ```
 
 - 환율·세율·수수료는 `config/costs.yaml` 기준일 스냅샷(`service.SNAPSHOT_DATE`)으로 고정한다.
-- 기존 부분과 이번 개선 부분의 구분: 태그 `pre-bemyagent` 이후 변경분이 이번 출품 작업이다.
+- 기존 부분과 이번 개선 부분의 구분: 커밋 `d5b46d3`(2026-11-25, 대회 시작 전) 이후 변경분이 이번 출품 작업이다.
