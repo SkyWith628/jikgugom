@@ -46,10 +46,10 @@ hs_map:                 # category_path 토큰 → HS코드 (6자리)
   Health Supplements: "2106.90"
 
 hs_keywords:            # 제목·카테고리 단서(영/한) → HS코드. 위에서부터 첫 일치. 추정 매핑, 기준일 검증 대상
+  - hs: "8507.60"        # 보조배터리를 충전기보다 먼저(번역 제목에 '외부 충전기'가 같이 붙음)
+    keywords: [power bank, powerbank, 보조배터리]
   - hs: "8504.40"
     keywords: [charger, wall adapter, power adapter, 충전기]
-  - hs: "8507.60"
-    keywords: [power bank, powerbank, 보조배터리]
   - hs: "8518.30"
     keywords: [earbuds, earphones, headphones, headset, 이어폰, 헤드폰, 헤드셋]
   - hs: "8518.22"
@@ -57,7 +57,7 @@ hs_keywords:            # 제목·카테고리 단서(영/한) → HS코드. 위
   - hs: "8471.60"
     keywords: [keyboard, mouse, 키보드, 마우스]
   - hs: "9503.00"
-    keywords: [toy, toys, 장난감, 완구]
+    keywords: [toy, toys, building blocks, 장난감, 완구, 빌딩 블록, 조립 블록, 봉제 인형]
   - hs: "6109.10"
     keywords: [t-shirt, tshirt, tee, 티셔츠, 반팔티]
   - hs: "6404.11"

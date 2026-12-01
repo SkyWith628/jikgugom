@@ -1,6 +1,7 @@
 # 짝퉁/라이선스 위험 브랜드 — brand 필드나 제목에 등장하면 BLOCK.
 # 문자열 또는 {name, aliases, ambiguous}. aliases 는 한국어 표기 등.
-# ambiguous: 일반 단어와 겹치는 이름. brand 필드에 있을 때만 차단, 제목에만 있으면 '주의'.
+# ambiguous: 일반 단어와 겹치거나 정품 유통도 흔한 이름. brand 필드에 있을 때만 차단,
+#            제목에만 있으면 '주의'(실제 그 브랜드 상품인지 확인).
 counterfeit_risk:
   - name: Nike
     aliases: [나이키]
@@ -16,4 +17,11 @@ counterfeit_risk:
     aliases: [Pokémon, 포켓몬]
   - name: Supreme
     aliases: [슈프림]
+    ambiguous: true
+  # 2026-12-01 실측: 알리 'SONY 보조배터리'(브랜드 표기), '샤오미 스마트워치'(제목만) 사칭 의심
+  - name: Sony
+    aliases: [소니]
+    ambiguous: true
+  - name: Xiaomi
+    aliases: [샤오미]
     ambiguous: true

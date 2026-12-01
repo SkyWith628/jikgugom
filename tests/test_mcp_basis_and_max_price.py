@@ -19,7 +19,8 @@ def test_every_rule_id_the_engine_emits_has_basis():
     import re
     src = (ROOT / "jikgugom/compliance/engine.py").read_text(encoding="utf-8")
     emitted = set(re.findall(r'"([A-Z_]{6,})"', src))
-    assert {"PROHIBITED_ITEM", "KC_REQUIRED", "PRICE_OUT_OF_RANGE"} <= emitted
+    emitted |= {kc.rule_id for kc in s._compliance._rules.kc_categories}   # 규칙 파일의 rule_id
+    assert {"PROHIBITED_ITEM", "KC_REQUIRED", "PRICE_OUT_OF_RANGE", "IMPORT_FOOD"} <= emitted
     assert emitted <= set(basis.RULES), emitted - set(basis.RULES)
     assert {"KC_RADIO", "DUTY_FREE", "MARKET_PRICE"} <= set(basis.RULES)
 
