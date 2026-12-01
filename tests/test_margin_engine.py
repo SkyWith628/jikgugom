@@ -97,4 +97,4 @@ def test_zero_price_rejected(engine):
 def test_unknown_channel_rejected(engine):
     p = make_source_product(price=Decimal("10"))
     with pytest.raises(KeyError):
-        engine.quote(p, _pass(CustomsType.LIST), channel="coupang")
+        engine.quote(p, _pass(CustomsType.LIST), channel="gmarket")

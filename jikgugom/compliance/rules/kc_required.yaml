@@ -1,15 +1,20 @@
-# KC 안전인증 필요 품목 — category_path 토큰으로 매칭.
+# KC 안전인증 필요 품목 — category_path 토큰(match) 또는 제목·설명·카테고리의 키워드로 매칭.
 # verdict: block(인증없이 판매불가) 또는 review(회색지대, 사람검토)
+# keywords: 영어는 단어 경계, 한국어는 부분 문자열. 위에서부터 차례로 검사한다.
 categories:
   - match: Chargers
     verdict: block
     message: "전기용품(충전기) — KC 안전인증 필요"
+    keywords: [charger, chargers, wall adapter, power adapter, 충전기, 충전 어댑터]
   - match: Power Banks
     verdict: review
     message: "보조배터리 — KC인증 + 리튬배터리 항공운송 제한 확인 필요"
+    keywords: [power bank, powerbank, portable battery, 보조배터리]
   - match: Power Strips
     verdict: block
     message: "전원 멀티탭 — KC 안전인증 필요"
+    keywords: [power strip, extension cord, surge protector, 멀티탭, 연장선]
   - match: LED Lighting
     verdict: block
     message: "LED 조명 — KC 안전인증 필요"
+    keywords: [led lamp, led light, led strip, led bulb, led 조명, led 전구, led 램프]

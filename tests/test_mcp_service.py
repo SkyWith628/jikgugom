@@ -7,9 +7,81 @@ import pytest
 from mcp_server import service as s
 
 
-@pytest.mark.parametrize("no, expected", [("1", s.RECOMMEND), ("2", s.REJECT), ("4", s.REJECT)])
+SAMPLE_EXPECTED = {
+    "1": s.RECOMMEND, "2": s.REJECT, "3": s.RECOMMEND, "4": s.REJECT, "5": s.RECOMMEND,
+    "6": s.CAUTION, "7": s.CAUTION, "8": s.REJECT, "9": s.RECOMMEND, "10": s.CAUTION,
+}
+
+
+@pytest.mark.parametrize("no, expected", SAMPLE_EXPECTED.items())
 def test_sample_verdicts(no, expected):
+    """샘플 번호·판정은 기획서·시연 영상과 같아야 한다. 바꾸면 문서도 같이 바꾼다."""
     assert s.sourcing_report(sample_no=no)["verdict"] == expected
+
+
+def test_list_samples_covers_all_verdicts():
+    out = s.list_samples()
+    assert len(out["samples"]) == 10
+    assert {it["verdict"] for it in out["samples"]} == {s.RECOMMEND, s.CAUTION, s.REJECT}
+
+
+@pytest.mark.parametrize("kwargs, expected, rule", [
+    # 카테고리 없이 제목만 / 한국어 입력에서도 차단 규칙이 걸려야 한다
+    ({"title": "USB Wall Charger 65W", "price_usd": 20}, s.REJECT, "KC"),
+    ({"title": "USB 충전기 65W", "price_usd": 20, "category": "충전기"}, s.REJECT, "KC"),
+    ({"title": "나이키 운동화", "price_usd": 60}, s.REJECT, "Nike"),
+    ({"title": "Running shoes", "price_usd": 60, "brand": "adidas"}, s.REJECT, "Adidas"),
+    ({"title": "보조 배터리 20000mAh", "price_usd": 25}, s.CAUTION, "보조배터리"),
+    ({"title": "LED strip light 5m", "price_usd": 15}, s.REJECT, "LED"),
+    ({"title": "Pepper spray for self defense", "price_usd": 15}, s.REJECT, "통관 금지"),
+    ({"title": "처방약 케이스", "price_usd": 10}, s.REJECT, "통관 금지"),
+])
+def test_free_input_catches_risk(kwargs, expected, rule):
+    r = s.sourcing_report(**kwargs)
+    assert r["verdict"] == expected
+    assert any(rule in x for x in r["reasons"])
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"title": "Supreme quality kitchen knife", "price_usd": 20, "category": "Kitchen"},
+    {"title": "medicine cabinet organizer", "price_usd": 20},
+    {"title": "Nikel plated door handle", "price_usd": 20},
+    {"title": "Wireless charging pad case", "price_usd": 20, "category": "Accessories"},
+])
+def test_free_input_no_false_block(kwargs):
+    """일반 단어가 브랜드·금지어 일부와 겹친다고 비추천이 되면 안 된다."""
+    assert s.sourcing_report(**kwargs)["verdict"] != s.REJECT
+
+
+def test_coupang_channel_quotes_with_its_fees():
+    naver = s.quote_margin(sample_no="1", channel="naver")
+    coupang = s.quote_margin(sample_no="1", channel="쿠팡")
+    assert coupang["channel"] == "coupang"
+    assert coupang["sale_price_krw"] != naver["sale_price_krw"]
+
+
+def test_draft_listing_is_complete_and_valid():
+    d = s.draft_listing(sample_no="1")
+    assert len(d["tags"]) == 10 and len(set(d["tags"])) == 10
+    assert len(d["title_ko"]) <= 50 and "Best" not in d["title_ko"]
+    assert d["checks"]["ok"], d["checks"]["problems"]
+    assert "개인통관고유부호" in d["description_html"]
+
+
+def test_draft_listing_ignores_llm_keys(monkeypatch):
+    """키가 있어도 서버 초안은 결정론이어야 한다(LLM·번역 API 미사용)."""
+    base = s.draft_listing(sample_no="3")
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setenv("DEEPL_API_KEY", "x")
+    assert s.draft_listing(sample_no="3") == base
+
+
+def test_validate_listing_reports_problems():
+    v = s.validate_listing(title="나이키 스타일 러닝화 FDA 인증", tags="러닝화,운동화",
+                           description="<p>좋아요</p>")
+    assert not v["ok"]
+    joined = " ".join(v["problems"])
+    assert "태그" in joined and "필수 고지" in joined and "FDA" in joined and "Nike" in joined
 
 
 def test_sample_no_accepts_korean_suffix():
@@ -36,6 +108,12 @@ def test_custom_product_quote_has_full_breakdown():
     {"title": "X", "price_usd": "abc"},
     {"title": "X", "price_usd": 10, "channel": "amazon"},
     {"title": "X", "price_usd": 10, "target_margin_pct": 90},
+    {"title": "X", "price_usd": 10, "target_margin_pct": "abc"},
+    {"title": "X", "price_usd": float("nan")},
+    {"title": "X", "price_usd": float("inf")},
+    {"title": "X", "price_usd": 1e30},
+    {"title": "X", "price_usd": None},
+    {"title": "X" * 400, "price_usd": 10},
 ])
 def test_bad_input_raises_friendly_error(kwargs):
     with pytest.raises(s.InputError):
@@ -43,7 +121,8 @@ def test_bad_input_raises_friendly_error(kwargs):
 
 
 @pytest.mark.parametrize("kwargs", [
-    {"sample_no": "1"}, {"sample_no": "2"}, {"sample_no": "4"},
+    {"sample_no": "1"}, {"sample_no": "2"}, {"sample_no": "4"}, {"sample_no": "6"},
+    {"sample_no": "7", "channel": "coupang"},
     {"title": "Bluetooth Speaker", "price_usd": 49.99, "category": "Speakers"},
 ])
 def test_rerun_is_identical(kwargs):
@@ -56,7 +135,7 @@ def test_mcp_server_exposes_tools():
     from mcp_server.server import mcp
     names = {t.name for t in asyncio.run(mcp.list_tools())}
     assert names == {"list_samples", "sourcing_report", "quote_margin",
-                     "check_compliance", "draft_listing"}
+                     "check_compliance", "draft_listing", "validate_listing"}
 
 
 def test_mcp_tool_returns_error_text_instead_of_raising():
