@@ -61,6 +61,12 @@ class ComplianceEngine:
         title_hay = normalize(product.title or "")
         for brand in self._rules.counterfeit_brands:
             in_field = first_term(brand_field, brand.terms) is not None
+            if brand.review_only:
+                if in_field:
+                    reasons.append(Reason(
+                        "BRAND_CHECK",
+                        f"{brand.name} 브랜드 상품이라 정품·병행수입 여부와 상표 사용 범위 확인 필요"))
+                continue
             in_title = first_term(title_hay, brand.terms) is not None
             if in_field or (in_title and not brand.ambiguous):
                 return self._block("COUNTERFEIT_BRAND",
@@ -107,10 +113,26 @@ class ComplianceEngine:
                 customs_type is CustomsType.GENERAL or requirement_check):
             reasons.append(Reason("HS_UNDETERMINED", "HS코드가 확실하지 않아 관세율 확인 필요"))
 
+        # ── 7. 보수 판정: 안전 품목으로 분류되지 않으면 REVIEW ──
+        # 키워드 규칙은 처음 보는 표현을 놓친다. 그래서 인증·수입요건이 없다고 확인된
+        # 품목(의류·가방·비전동 액세서리 등)만 통과시키고, 나머지는 셀러 확인으로 돌린다.
+        if not reasons and self._rules.require_safe_class and not self._is_safe_class(hay, path):
+            reasons.append(Reason(
+                "UNCLASSIFIED",
+                "직구곰 안전 품목 분류표에 없는 상품이라 KC·전파인증·식품 수입요건 대상인지 확인 필요"))
+
         verdict = Verdict.REVIEW if reasons else Verdict.PASS
         return ComplianceResult(verdict, reasons, requires_kc, customs_type, hs_code)
 
     # ── helpers ──────────────────────────────────────────────
+    def _is_safe_class(self, hay: str, path: list[str]) -> bool:
+        for sc in self._rules.safe_categories:
+            if sc.match in path or first_term(hay, sc.keywords):
+                if sc.unless and first_term(hay, sc.unless):
+                    continue
+                return True
+        return False
+
     def to_usd(self, price, currency: str) -> Decimal | None:
         """가격을 USD로 환산. 환산 기준이 없는 통화면 None."""
         p = price if isinstance(price, Decimal) else Decimal(str(price))

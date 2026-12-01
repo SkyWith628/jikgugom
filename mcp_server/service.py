@@ -14,7 +14,8 @@ from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 
 from jikgugom.compliance.engine import ComplianceEngine
-from jikgugom.compliance.rules_loader import load_extra_kc_categories, load_ruleset
+from jikgugom.compliance.rules_loader import (load_extra_kc_categories, load_ruleset,
+                                              load_safe_categories)
 from jikgugom.compliance.models import ComplianceResult, CustomsType, Verdict
 from jikgugom.margin.config import load_margin_config
 from jikgugom.margin.engine import MarginEngine
@@ -43,12 +44,20 @@ class InputError(ValueError):
 
 
 def _mcp_ruleset():
-    """기본 규칙 + 소싱 판정 전용 추가 규칙(무선기기 전파인증 rules/radio.yaml,
-    식품·식기·건강기능식품 수입요건 rules/food.yaml)."""
+    """기본 규칙 + 소싱 판정 전용 추가 규칙.
+
+    radio.yaml(전파인증), kc_extended.yaml(전기·생활·어린이제품 KC 일반 신호, 사료),
+    food.yaml(식품·식기·건강기능식품 수입요건). 그리고 보수 판정: safe_categories.yaml 의
+    안전 품목으로 확인된 상품만 '추천', 분류되지 않으면 '주의'.
+    """
     rules = load_ruleset()
-    return replace(rules, kc_categories=[*rules.kc_categories,
-                                         *load_extra_kc_categories("radio.yaml"),
-                                         *load_extra_kc_categories("food.yaml")])
+    return replace(rules,
+                   kc_categories=[*rules.kc_categories,
+                                  *load_extra_kc_categories("radio.yaml"),
+                                  *load_extra_kc_categories("kc_extended.yaml"),
+                                  *load_extra_kc_categories("food.yaml")],
+                   require_safe_class=True,
+                   safe_categories=load_safe_categories())
 
 
 _compliance = ComplianceEngine(_mcp_ruleset())

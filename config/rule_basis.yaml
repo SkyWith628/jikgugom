@@ -42,6 +42,28 @@ rules:
     level: secondary
     url: "https://www.mfds.go.kr/brd/m_857/view.do?seq=30357"
     check: "식품안전나라, 수입식품정보마루"
+  KC_LIFE:
+    basis: "국가기술표준원 고시 안전관리대상 생활용품(안전인증 5·안전확인 24·공급자적합성확인 15품목: 헬멧, 보호장구, 킥보드 등)"
+    level: verified
+    url: "https://www.kats.go.kr/content.do?cmsid=50"
+    check: "제품안전정보센터 https://www.safetykorea.kr"
+  KC_KIDS:
+    basis: "13세 이하 어린이용 제품은 어린이제품 안전 특별법상 KC(안전인증·안전확인·공급자적합성확인) 대상"
+    level: secondary
+    url: "https://www.kats.go.kr/content.do?cmsid=496"
+    check: "제품안전정보센터 https://www.safetykorea.kr"
+  FEED:
+    basis: "반려동물 사료·간식은 사료관리법상 수입 신고 대상, 축산물 원료면 동물검역 대상"
+    level: secondary
+    check: "농림축산검역본부 https://www.qia.go.kr"
+  BRAND_CHECK:
+    basis: "정품 유통이 흔한 제조사 브랜드. 정품·병행수입 여부와 상표 사용 범위를 셀러가 확인"
+    level: internal
+    check: "키프리스 https://www.kipris.or.kr/"
+  UNCLASSIFIED:
+    basis: "보수 판정: 인증·수입요건이 없다고 분류된 품목(성인 의류·신발·가방·비전동 소품 등)만 추천하고, 그 밖은 셀러 확인"
+    level: internal
+    check: "제품안전정보센터, 국립전파연구원, 식품안전나라"
   PRICE_OUT_OF_RANGE:
     basis: "관세청 소액물품 면세 기준: 물품가격 150달러 이하, 미국발 특송은 200달러 이하. 넘으면 전액 과세"
     level: verified

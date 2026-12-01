@@ -1,5 +1,7 @@
 # 짝퉁/라이선스 위험 브랜드 — brand 필드나 제목에 등장하면 BLOCK.
 # 문자열 또는 {name, aliases, ambiguous}. aliases 는 한국어 표기 등.
+# review_only: 정품 유통이 흔한 제조사. brand 필드에 있을 때만 '주의'(정품·병행수입·상표 사용 확인),
+#              제목의 호환 표기("for iPhone")는 보지 않는다.
 # ambiguous: 일반 단어와 겹치거나 정품 유통도 흔한 이름. brand 필드에 있을 때만 차단,
 #            제목에만 있으면 '주의'(실제 그 브랜드 상품인지 확인).
 counterfeit_risk:
@@ -25,3 +27,40 @@ counterfeit_risk:
   - name: Xiaomi
     aliases: [샤오미]
     ambiguous: true
+  # 캐릭터·엔터테인먼트 IP — 라이선스 없는 굿즈는 상표권·저작권 침해 단속 대상(관세청 지식재산권 보호)
+  - name: Marvel
+    aliases: [마블, Avengers, 어벤져스, Spider-Man, Spiderman, Spider-Verse, 스파이더맨, Iron Man, 아이언맨, Captain America]
+  - name: DC Comics
+    aliases: [Batman, 배트맨, Superman, 슈퍼맨, Wonder Woman, Joker]
+  - name: Sanrio
+    aliases: [산리오, Hello Kitty, 헬로키티, My Melody, MyMelody, 마이멜로디, Kuromi, 쿠로미, Cinnamoroll, 시나모롤, Pompompurin, 폼폼푸린]
+  - name: Disney IP
+    aliases: [Mickey Mouse, 미키마우스, Minnie Mouse, 미니마우스, Frozen, 겨울왕국, Elsa, Toy Story, 토이스토리, Winnie the Pooh, 곰돌이 푸, Stitch, 스티치, Pixar, 픽사]
+  - name: Star Wars
+    aliases: [스타워즈]
+  - name: Harry Potter
+    aliases: [해리포터, Hogwarts, 호그와트]
+  - name: Nintendo
+    aliases: [닌텐도, Super Mario, 슈퍼마리오, Zelda, 젤다, Kirby, 커비]
+  - name: Pokemon IP
+    aliases: [Pikachu, 피카츄]
+  - name: Anime IP
+    aliases: [One Piece, 원피스 애니, Naruto, 나루토, Dragon Ball, 드래곤볼, Demon Slayer, 귀멸의 칼날, Jujutsu Kaisen, 주술회전, Doraemon, 도라에몽, Crayon Shin-chan, 짱구]
+  - name: Kids IP
+    aliases: [Peppa Pig, 페파피그, Paw Patrol, 퍼피구조대, Pororo, 뽀로로, Tayo, 타요, Pinkfong, 핑크퐁, Baby Shark, 아기상어]
+  - name: Character Brands
+    aliases: [Kakao Friends, 카카오프렌즈, Ryan, 라이언 캐릭터, Line Friends, 라인프렌즈, BT21, Snoopy, 스누피, Peanuts, Barbie, 바비, Sesame Street]
+  - name: Luxury
+    aliases: [Chanel, 샤넬, Hermes, 에르메스, Prada, 프라다, Dior, 디올, Rolex, 롤렉스, Balenciaga, 발렌시아가, Burberry, 버버리]
+  # 정품 유통이 흔한 전자·생활가전 제조사 — brand 필드에 있으면 '주의'
+  - {name: Apple, review_only: true}
+  - {name: Samsung, aliases: [삼성], review_only: true}
+  - {name: LG, review_only: true}
+  - {name: Philips, aliases: [필립스], review_only: true}
+  - {name: Lenovo, aliases: [레노버], review_only: true}
+  - {name: DJI, review_only: true}
+  - {name: Dyson, aliases: [다이슨], review_only: true}
+  - {name: Bose, review_only: true}
+  - {name: Logitech, aliases: [로지텍], review_only: true}
+  - {name: Anker, aliases: [앤커], review_only: true}
+  - {name: Huawei, aliases: [화웨이], review_only: true}

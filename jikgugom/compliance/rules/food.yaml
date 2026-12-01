@@ -9,13 +9,18 @@ categories:
     rule_id: IMPORT_FOOD
     message: "건강기능식품은 수입식품등 인터넷 구매대행업 영업등록이 있어야 팔 수 있고, 자가사용 인정 수량 안에서만 통관됨"
     keywords: [vitamin, vitamins, supplement, supplements, probiotic, probiotics, omega 3, collagen,
-               비타민, 영양제, 건강기능식품, 유산균, 프로바이오틱스, 오메가3, 콜라겐, 루테인]
+               protein powder, whey, creatine, bcaa, catechin, capsules, tablets, gummies,
+               비타민, 영양제, 건강기능식품, 유산균, 프로바이오틱스, 오메가3, 콜라겐, 루테인, 단백질 보충제,
+               프로틴, 유청, 크레아틴, 카테킨, 캡슐, 정제]
   - match: Food
     verdict: review
     rule_id: IMPORT_FOOD
     message: "식품은 수입식품등 인터넷 구매대행업 영업등록이 있어야 팔 수 있음"
-    keywords: [snack, snacks, candy, chocolate, cookie, cookies, cracker, crackers, coffee beans, instant noodles,
-               간식, 과자, 크래커, 쿠키, 초콜릿, 사탕, 젤리, 원두, 라면, 디저트]
+    keywords: [food, snack, snacks, candy, chocolate, cookie, cookies, cracker, crackers, coffee, tea, green tea,
+               instant noodles, noodles, sauce, seasoning, spice, honey, jam, nuts, dried fruit, gum, jelly,
+               식품, 간식, 과자, 크래커, 쿠키, 초콜릿, 사탕, 젤리, 원두, 커피, 녹차, 라면, 소스, 양념,
+               향신료, 꿀, 잼, 견과, 건과일, 디저트, 차 티백]
+    unless: [food grade, 식품 등급, 식품등급, dog, cat, pet, 강아지, 고양이, 반려]
   - match: Food Contact
     verdict: review
     rule_id: IMPORT_FOOD
@@ -23,4 +28,8 @@ categories:
     keywords: [food grade, kitchen utensil, kitchen utensils, cooking utensil, spatula, tableware, cutlery,
                water bottle, vacuum bottle, tumbler, lunch box, food container, electric kettle, kettle,
                식품 등급, 식품등급, 조리도구, 조리기구, 주방도구, 주걱, 뒤집개, 국자, 식기, 수저,
-               텀블러, 보온병, 물병, 도시락, 밀폐용기, 전기 주전자, 전기주전자, 전기 포트, 전기포트]
+               knife, knives, chef knife, cookware, frying pan, saucepan, cooking pot, cup, mug, bowl, plate,
+               chopsticks, spoon, fork, straw, cutting board, baby bottle, feeding bottle, teapot, food storage,
+               텀블러, 보온병, 물병, 도시락, 밀폐용기, 전기 주전자, 전기주전자, 전기 포트, 전기포트,
+               칼, 식칼, 냄비, 프라이팬, 컵, 머그, 그릇, 접시, 젓가락, 숟가락, 포크, 빨대, 도마, 젖병, 찻주전자]
+    unless: [cup holder, suction cup, phone, 컵홀더, 흡착]
