@@ -1,6 +1,7 @@
 # 통관 금지 — 매칭 시 즉시 BLOCK (customs_type=prohibited)
-# keyword: 제목/설명에 등장하면 차단할 소문자 부분문자열
+# keyword: 제목/설명/카테고리에서 찾을 단어. 영어는 단어 경계로, 한국어는 부분 문자열로 매칭.
 # category: category_path 안에 등장하면 차단할 카테고리 토큰
+# exceptions: 금지 키워드를 담고 있지만 금지 품목이 아닌 구절(매칭 전에 지운다)
 keywords:
   - prescription
   - medicine
@@ -8,9 +9,27 @@ keywords:
   - ammunition
   - taser
   - pepper spray
+  - 처방약
+  - 전문의약품
+  - 의약품
+  - 총기
+  - 탄약
+  - 전기충격기
+  - 후추 스프레이
+  - 호신용 스프레이
   - nicotine            # 전자담배 니코틴 액상
   - laser pointer       # 고출력 레이저포인터
 categories:
   - Drugs
   - Weapons
   - Tobacco
+  - 의약품
+  - 무기
+  - 담배
+exceptions:
+  - medicine cabinet
+  - medicine box
+  - medicine organizer
+  - prescription glasses
+  - prescription lens
+  - 의약품 정리함

@@ -44,3 +44,29 @@ hs_map:                 # category_path 토큰 → HS코드 (6자리)
   Watches: "9102.11"
   Sports: "9506.99"
   Health Supplements: "2106.90"
+
+hs_keywords:            # 제목·카테고리 단서(영/한) → HS코드. 위에서부터 첫 일치. 추정 매핑, 기준일 검증 대상
+  - hs: "8504.40"
+    keywords: [charger, wall adapter, power adapter, 충전기]
+  - hs: "8507.60"
+    keywords: [power bank, powerbank, 보조배터리]
+  - hs: "8518.30"
+    keywords: [earbuds, earphones, headphones, headset, 이어폰, 헤드폰, 헤드셋]
+  - hs: "8518.22"
+    keywords: [speaker, 스피커]
+  - hs: "8471.60"
+    keywords: [keyboard, mouse, 키보드, 마우스]
+  - hs: "9503.00"
+    keywords: [toy, toys, 장난감, 완구]
+  - hs: "6109.10"
+    keywords: [t-shirt, tshirt, tee, 티셔츠, 반팔티]
+  - hs: "6404.11"
+    keywords: [running shoes, sneakers, 운동화, 러닝화]
+  - hs: "9617.00"
+    keywords: [water bottle, vacuum bottle, tumbler, 텀블러, 보온병]
+  - hs: "4202.22"
+    keywords: [tote bag, canvas bag, 토트백, 에코백]
+  - hs: "3924.10"
+    keywords: [kitchen utensil, silicone spatula, 주방도구, 실리콘 주걱]
+  - hs: "3926.90"
+    keywords: [phone holder, phone stand, 휴대폰 거치대, 핸드폰 거치대]

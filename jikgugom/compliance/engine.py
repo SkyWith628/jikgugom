@@ -11,6 +11,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from jikgugom.compliance.hs_classifier import HSClassifier
+from jikgugom.compliance.matching import contains_term, first_term, normalize
 from jikgugom.compliance.models import (
     ComplianceResult,
     CustomsType,
@@ -24,12 +25,16 @@ from jikgugom.models import SourceProduct
 class ComplianceEngine:
     def __init__(self, rules: RuleSet | None = None, hs: HSClassifier | None = None) -> None:
         self._rules = rules or load_ruleset()
-        self._hs = hs or HSClassifier(self._rules.hs_map)
+        self._hs = hs or HSClassifier(self._rules.hs_map, keywords=self._rules.hs_keywords)
 
     def evaluate(self, product: SourceProduct) -> ComplianceResult:
         text = f"{product.title or ''} {product.description or ''}"
-        text_low = text.lower()
         path = product.category_path or []
+        # 키워드 매칭용 문자열: 제목·설명·카테고리(사용자가 한국어로 적은 카테고리 포함)
+        hay = normalize(" ".join([text, *path]))
+        hay_prohibited = hay
+        for phrase in self._rules.prohibited_exceptions:   # "medicine cabinet" 같은 오탐 구절 제거
+            hay_prohibited = hay_prohibited.replace(phrase, " ")
         hs_code, hs_verdict = self._hs.classify(product)
 
         # ── 1. 통관 금지 (단락 BLOCK) ─────────────────────────
@@ -39,7 +44,7 @@ class ComplianceEngine:
                                    f"통관 금지 카테고리: {cat}", hs_code,
                                    CustomsType.PROHIBITED)
         for kw in self._rules.prohibited_keywords:
-            if kw in text_low:
+            if contains_term(hay_prohibited, kw):
                 return self._block("PROHIBITED_ITEM",
                                    f"통관 금지 품목 추정 키워드: {kw}", hs_code,
                                    CustomsType.PROHIBITED)
@@ -51,18 +56,25 @@ class ComplianceEngine:
                                    self._customs_type(product))
 
         # ── 3. 짝퉁 위험 브랜드 (단락 BLOCK) ──────────────────
-        brand_hay = f"{product.brand or ''} {product.title or ''}".lower()
+        reasons: list[Reason] = []
+        brand_field = normalize(product.brand or "")
+        title_hay = normalize(product.title or "")
         for brand in self._rules.counterfeit_brands:
-            if brand.lower() in brand_hay:
+            in_field = first_term(brand_field, brand.terms) is not None
+            in_title = first_term(title_hay, brand.terms) is not None
+            if in_field or (in_title and not brand.ambiguous):
                 return self._block("COUNTERFEIT_BRAND",
-                                   f"짝퉁/라이선스 위험 브랜드: {brand}", hs_code,
+                                   f"짝퉁/라이선스 위험 브랜드: {brand.name}", hs_code,
                                    self._customs_type(product))
+            if in_title:   # 일반 단어와 겹치는 브랜드명이 제목에만 있음 → 사람 확인
+                reasons.append(Reason(
+                    "BRAND_AMBIGUOUS",
+                    f"상표권 위험 브랜드명({brand.name})과 같은 단어 포함 — 해당 브랜드 상품인지 확인"))
 
         # ── 4. KC 인증 필요 ───────────────────────────────────
-        reasons: list[Reason] = []
         requires_kc = False
         for kc in self._rules.kc_categories:
-            if kc.match in path:
+            if kc.match in path or first_term(hay, kc.keywords):
                 requires_kc = True
                 if kc.verdict == "block":
                     return self._block("KC_REQUIRED", kc.message, hs_code,

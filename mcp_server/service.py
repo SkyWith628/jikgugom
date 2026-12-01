@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 
@@ -18,7 +19,8 @@ from jikgugom.margin.config import load_margin_config
 from jikgugom.margin.engine import MarginEngine
 from jikgugom.margin.models import MarginQuote
 from jikgugom.models import SourceProduct
-from jikgugom.samples import SAMPLE_CATALOG
+from mcp_server import listing
+from mcp_server.samples import SAMPLES
 from jikgugom.snapshot import SNAPSHOT
 
 # 심사 기간에 결과가 바뀌지 않도록 환율·세율·수수료는 기준일 스냅샷(config/snapshot.yaml)으로 고정한다.
@@ -29,6 +31,10 @@ SNAPSHOT_ID = SNAPSHOT.snapshot_id
 RECOMMEND = "추천"
 CAUTION = "주의"
 REJECT = "비추천"
+
+
+MAX_PRICE_USD = Decimal("10000")   # 구매대행 소싱 판정 범위. 이보다 비싼 입력은 오타로 본다.
+MAX_TITLE_LEN = 300
 
 
 class InputError(ValueError):
@@ -43,7 +49,7 @@ _margin_cfg = load_margin_config()
 # 입력 정규화
 # ─────────────────────────────────────────────────────────────
 def _samples() -> dict[str, SourceProduct]:
-    return {f"{i}": p for i, p in enumerate(SAMPLE_CATALOG, start=1)}
+    return {f"{i}": p for i, p in enumerate(SAMPLES, start=1)}
 
 
 def list_samples() -> dict:
@@ -55,6 +61,8 @@ def list_samples() -> dict:
     lines = [f"샘플 상품 {len(items)}개 (기준일 {SNAPSHOT_DATE})"]
     lines += [f"{it['sample_no']}. {it['title']} | ${it['price_usd']} | {it['category']} → {it['verdict']}"
               for it in items]
+    counts = {v: sum(it["verdict"] == v for it in items) for v in (RECOMMEND, CAUTION, REJECT)}
+    lines.append(" · ".join(f"{k} {n}개" for k, n in counts.items()))
     lines.append('예: "샘플 1번 소싱 판정해줘"')
     return {"snapshot_date": SNAPSHOT_DATE, "samples": items, "text": "\n".join(lines)}
 
@@ -71,12 +79,21 @@ def resolve_product(*, sample_no: str | int | None = None, title: str | None = N
 
     if not title or not str(title).strip():
         raise InputError("상품명이 비어 있습니다. 예: 상품명 'Bluetooth Speaker', 가격 49.99달러")
+    if len(str(title)) > MAX_TITLE_LEN:
+        raise InputError(f"상품명이 너무 깁니다. {MAX_TITLE_LEN}자 이내로 알려 주세요.")
+    if price_usd in (None, "") or isinstance(price_usd, bool):
+        raise InputError("가격(달러)을 알려 주세요. 예: 49.99")
     try:
-        price = Decimal(str(price_usd))
-    except (InvalidOperation, TypeError):
+        price = Decimal(str(price_usd).strip().lstrip("$").replace(",", ""))
+    except (InvalidOperation, TypeError, ValueError):
         raise InputError("가격을 숫자(달러)로 알려 주세요. 예: 49.99") from None
+    if not price.is_finite():
+        raise InputError("가격을 숫자(달러)로 알려 주세요. 예: 49.99")
     if price <= 0:
         raise InputError("가격은 0보다 커야 합니다. 예: 49.99")
+    if price > MAX_PRICE_USD:
+        raise InputError(f"가격이 {MAX_PRICE_USD:,}달러를 넘습니다. 금액을 다시 확인해 주세요.")
+    price = price.quantize(Decimal("0.01"))
     return SourceProduct(
         source="user", source_id="custom", title=str(title).strip(),
         description=(description or "").strip(),
@@ -84,6 +101,15 @@ def resolve_product(*, sample_no: str | int | None = None, title: str | None = N
         price=price, currency="USD", image_urls=[],
         brand=(brand or None),
     )
+
+
+_CHANNEL_ALIASES = {"네이버": "naver", "스마트스토어": "naver", "네이버 스마트스토어": "naver",
+                    "smartstore": "naver", "쿠팡": "coupang", "coupang wing": "coupang"}
+
+
+def normalize_channel(channel: str | None) -> str:
+    key = (channel or "naver").strip().lower()
+    return _CHANNEL_ALIASES.get(key, key)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -118,10 +144,14 @@ def _quote(product: SourceProduct, c: ComplianceResult, channel: str,
            target_margin_pct: float | None) -> MarginQuote:
     cfg = _margin_cfg
     if target_margin_pct is not None:
-        rate = Decimal(str(target_margin_pct)) / 100
-        if not Decimal("0") <= rate < Decimal("0.6"):
+        try:
+            rate = Decimal(str(target_margin_pct)) / 100
+        except (InvalidOperation, TypeError, ValueError):
+            raise InputError("목표 마진율은 0~60 사이 숫자(%)로 알려 주세요.") from None
+        if not rate.is_finite() or not Decimal("0") <= rate < Decimal("0.6"):
             raise InputError("목표 마진율은 0~60% 사이로 알려 주세요.")
         cfg = replace(cfg, target_margin_rate=rate)
+    channel = normalize_channel(channel)
     if channel not in cfg.channels:
         raise InputError(f"지원 채널은 {', '.join(cfg.channels)} 입니다.")
     return MarginEngine(cfg).quote(product, c, channel=channel)
@@ -152,7 +182,7 @@ def quote_margin(*, channel: str = "naver", target_margin_pct: float | None = No
         raise InputError("통관 금지 품목이라 판매가를 계산하지 않습니다.")
     d = _quote_dict(_quote(product, c, channel, target_margin_pct))
     d["snapshot_date"] = SNAPSHOT_DATE
-    lines = [f"[판매가] {product.title} ({channel}, 기준일 {SNAPSHOT_DATE}, 환율 {d['fx_rate']}원/USD)",
+    lines = [f"[판매가] {product.title} ({d['channel']}, 기준일 {SNAPSHOT_DATE}, 환율 {d['fx_rate']}원/USD)",
              f"- 권장 판매가 {d['sale_price_krw']:,}원 → 예상 이익 {d['profit_krw']:,}원 "
              f"(마진 {d['effective_margin_pct']:.1f}%)"]
     lines += [f"- {k} {v:,}원" for k, v in d["breakdown"].items()]
@@ -188,26 +218,43 @@ def sourcing_report(*, channel: str = "naver", target_margin_pct: float | None =
     lines += [f"- {r}" for r in reasons[:3]]
     if quote:
         lines.append(f"- 권장 판매가 {quote['sale_price_krw']:,}원 / 예상 이익 {quote['profit_krw']:,}원 "
-                     f"(마진 {quote['effective_margin_pct']:.1f}%, {channel})")
+                     f"(마진 {quote['effective_margin_pct']:.1f}%, {quote['channel']})")
     return {"verdict": verdict, "reasons": reasons, "compliance": comp, "quote": quote,
             "snapshot_date": SNAPSHOT_DATE, "snapshot_id": SNAPSHOT_ID, "text": "\n".join(lines)}
 
 
 def draft_listing(*, channel: str = "naver", **product_args) -> dict:
-    """F3 — 등록 초안. 키가 없으면 템플릿 모드(결정론), 키가 있으면 번역·LLM 사용."""
-    from jikgugom.content.agent import ContentAgent
-    from jikgugom.models import ChannelCategory
+    """F3 — 등록 초안. 서버는 결정론 템플릿만 쓴다(LLM·번역 API 호출 없음).
 
+    문장을 다듬는 건 빌더 에이전트 몫이고, 다듬은 결과는 validate_listing 으로 다시 확인한다.
+    """
     product = resolve_product(**product_args)
     c = _compliance.evaluate(product)
     if c.verdict is Verdict.BLOCK:
         raise InputError("판매 차단 품목이라 등록 초안을 만들지 않습니다: "
                          + "; ".join(r.message for r in c.reasons))
     q = _quote(product, c, channel, None)
-    category = ChannelCategory("TBD", " > ".join(product.category_path) or "미분류", 0.0)
-    draft = ContentAgent().build(product, q, category)
-    d = {"title_ko": draft.title_ko, "description_html": draft.description_html,
-         "price_krw": int(draft.price_krw), "channel": channel, "snapshot_date": SNAPSHOT_DATE}
-    d["text"] = (f"[등록 초안] {channel}\n- 상품명: {d['title_ko']}\n- 판매가: {d['price_krw']:,}원\n"
-                 f"- 상세 설명(HTML) {len(d['description_html'])}자 생성")
+    d = listing.build_listing(product, c, sale_price_krw=int(q.sale_price_krw), channel=q.channel)
+    d["snapshot_date"] = SNAPSHOT_DATE
+    d["checks"] = listing.validate_listing(_compliance, title=d["title_ko"], tags=d["tags"],
+                                           description=d["description_html"])
+    lines = [f"[등록 초안] {product.title} ({q.channel}, 기준일 {SNAPSHOT_DATE})",
+             f"- 상품명({len(d['title_ko'])}자): {d['title_ko']}",
+             f"- 판매가: {d['price_krw']:,}원",
+             f"- 태그 {len(d['tags'])}개: " + ", ".join(d["tags"]),
+             "- 필수 고지:"]
+    lines += [f"  · {n}" for n in d["notices"]]
+    if d["seller_warnings"]:
+        lines.append("- 셀러 확인 사항(상세페이지에는 넣지 않음):")
+        lines += [f"  · {w}" for w in d["seller_warnings"]]
+    lines.append(f"- 검증: {'통과' if d['checks']['ok'] else '수정 필요'}")
+    d["text"] = "\n".join(lines)
     return d
+
+
+def validate_listing(*, title: str, tags: list[str] | None = None,
+                     description: str = "") -> dict:
+    """F3 보조 — 다듬은 초안의 상품명 길이, 태그 10개, 필수 고지, 금지어·브랜드를 확인."""
+    if isinstance(tags, str):
+        tags = [t for t in re.split(r"[,#\s]+", tags) if t]
+    return listing.validate_listing(_compliance, title=title, tags=tags, description=description)

@@ -37,7 +37,7 @@ def list_samples() -> dict:
 @mcp.tool(description=(
     "소싱 리포트: 상품을 팔아도 되는지(추천/주의/비추천)와 이유, 권장 판매가를 판정합니다. "
     "sample_no(샘플 번호) 또는 title+price_usd(+category, brand)로 상품을 지정하세요. "
-    "channel 은 naver 또는 coupang. market_price_krw 를 주면 시장가와 비교합니다."))
+    "channel 은 naver(스마트스토어) 또는 coupang. market_price_krw 를 주면 시장가와 비교합니다."))
 def sourcing_report(sample_no: str | None = None, title: str | None = None,
                     price_usd: float | None = None, category: str | None = None,
                     brand: str | None = None, channel: str = "naver",
@@ -66,12 +66,22 @@ def check_compliance(sample_no: str | None = None, title: str | None = None,
                  price_usd=price_usd, category=category, brand=brand)
 
 
-@mcp.tool(description="상품 등록 초안: 한국어 상품명, 상세 설명, 판매가를 만듭니다. 판매 차단 품목은 만들지 않습니다.")
+@mcp.tool(description=(
+    "상품 등록 초안: 한국어 상품명(50자 이내), 검색 태그 10개, 상세 설명 HTML, 구매대행 필수 고지 문구, "
+    "판매가를 만듭니다. 판매 차단 품목은 만들지 않습니다. 문장을 다듬었다면 validate_listing 으로 다시 확인하세요."))
 def draft_listing(sample_no: str | None = None, title: str | None = None,
                   price_usd: float | None = None, category: str | None = None,
                   brand: str | None = None, channel: str = "naver") -> dict:
     return _safe(service.draft_listing, sample_no=sample_no, title=title, price_usd=price_usd,
                  category=category, brand=brand, channel=channel)
+
+
+@mcp.tool(description=(
+    "등록 초안 검증: 상품명 길이(50자 이내), 태그 정확히 10개, 구매대행 필수 고지 문구 포함, "
+    "금지 표현·상표권 위험 브랜드 사용 여부를 확인합니다. tags 는 목록 또는 쉼표로 구분한 문자열."))
+def validate_listing(title: str, tags: list[str] | str | None = None,
+                     description: str = "") -> dict:
+    return _safe(service.validate_listing, title=title, tags=tags, description=description)
 
 
 def main() -> None:
