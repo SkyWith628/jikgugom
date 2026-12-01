@@ -53,3 +53,33 @@ categories:
     note: "비전동 자동차 소품(타이어·브레이크액·휴대용 잭은 KC 품목이라 제외)"
     keywords: [seat cover, steering wheel cover, car organizer, car sunshade, 시트 커버, 핸들 커버, 차량용 정리함, 햇빛가리개]
     unless: [tire, tyre, jack, brake, 타이어, 잭, 브레이크]
+  # ── 2026-12-01 품목군 단위 확장(국가기술표준원 KC·전파·수입식품 목록 어디에도 없는 비전동 품목군) ──
+  - match: Stationery & Office
+    note: "성인 사무용품(어린이용 표시가 있으면 KC_KIDS 에서 먼저 걸림)"
+    keywords: [notebook, notepad, journal, planner, diary, memo pad, sticky notes, binder, file folder,
+               pen holder, pen stand, pen box, desk organizer, bookmark, envelope, 노트, 공책, 메모장, 다이어리,
+               플래너, 포스트잇, 바인더, 파일 폴더, 펜꽂이, 책갈피, 봉투]
+  - match: Home Decor
+    note: "비전동 인테리어 소품"
+    keywords: [flower pot, planter, plant pot, vase, photo frame, picture frame, frames, wall art, poster,
+               canvas print, mirror, candle holder, basket, coaster, coasters, ornament, figurine, wreath,
+               cushion, throw blanket, 화분, 화병, 액자, 포스터, 거울, 캔들 홀더, 바구니, 코스터, 장식품, 쿠션, 담요]
+    unless: [electric, heated, led, 전기, 온열]
+  - match: Bath & Cleaning Textiles
+    note: "욕실·청소용 섬유 소품(세제 등 화학제품은 제외)"
+    keywords: [shower curtain, bath mat, bath curtain, microfiber cloth, cleaning cloth, duster, mop pad,
+               샤워 커튼, 욕실 매트, 극세사 행주, 청소포, 걸레]
+  - match: Musical Instrument Accessories
+    note: "비전동 악기와 악기 소모품"
+    keywords: [guitar strings, guitar string, guitar pick, capo, guitar strap, music stand, ukulele strings,
+               violin strings, drumsticks, 기타 줄, 기타줄, 피크, 카포, 보면대, 드럼 스틱]
+  - match: Car Exterior & Interior
+    note: "비전동 차량 덮개·매트류"
+    keywords: [windshield cover, car cover, sunshade, sun shade, floor mat, car mat, steering cover,
+               앞유리 커버, 차량 커버, 햇빛 가리개, 차량 매트, 핸들 커버]
+    unless: [tire, tyre, jack, brake, 타이어, 잭, 브레이크]
+  - match: Hand Tools & Craft
+    note: "비전동 공구·공예 재료"
+    keywords: [screwdriver, wrench, pliers, tape measure, allen key, hex key, yarn, knitting needles,
+               crochet hook, embroidery kit, sewing kit, 드라이버 세트, 렌치, 펜치, 줄자, 육각렌치, 뜨개실,
+               뜨개바늘, 코바늘, 자수, 바느질]
