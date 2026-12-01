@@ -206,3 +206,11 @@ def test_sourcing_report_text_includes_cost_breakdown():
     r = s.sourcing_report(sample_no="1")
     assert "원가 내역" in r["text"] and "최종원가" in r["text"]
     assert "원가 내역" not in s.sourcing_report(sample_no="2")["text"]   # 비추천은 계산 안 함
+
+
+def test_input_errors_are_reported_together():
+    """상품명도 없고 가격도 음수면 두 가지를 한 번에 알려 준다(기획서 T8)."""
+    with pytest.raises(s.InputError) as e:
+        s.quote_margin(price_usd=-10)
+    msg = str(e.value)
+    assert "상품명이 비어" in msg and "0보다 커야" in msg

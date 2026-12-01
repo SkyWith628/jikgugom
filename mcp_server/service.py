@@ -83,22 +83,29 @@ def resolve_product(*, sample_no: str | int | None = None, title: str | None = N
             raise InputError(f"샘플 {sample_no}번은 없습니다. 1~{len(samples)}번 중에서 골라 주세요.")
         return samples[key]
 
+    # 상품명·가격 오류를 한 번에 모아 알려 준다(하나 고치고 다시 물으면 또 다른 오류가 나오지 않게).
+    problems: list[str] = []
     if not title or not str(title).strip():
-        raise InputError("상품명이 비어 있습니다. 예: 상품명 'Bluetooth Speaker', 가격 49.99달러")
-    if len(str(title)) > MAX_TITLE_LEN:
-        raise InputError(f"상품명이 너무 깁니다. {MAX_TITLE_LEN}자 이내로 알려 주세요.")
+        problems.append("상품명이 비어 있습니다.")
+    elif len(str(title)) > MAX_TITLE_LEN:
+        problems.append(f"상품명이 너무 깁니다. {MAX_TITLE_LEN}자 이내로 알려 주세요.")
+    price = None
     if price_usd in (None, "") or isinstance(price_usd, bool):
-        raise InputError("가격(달러)을 알려 주세요. 예: 49.99")
-    try:
-        price = Decimal(str(price_usd).strip().lstrip("$").replace(",", ""))
-    except (InvalidOperation, TypeError, ValueError):
-        raise InputError("가격을 숫자(달러)로 알려 주세요. 예: 49.99") from None
-    if not price.is_finite():
-        raise InputError("가격을 숫자(달러)로 알려 주세요. 예: 49.99")
-    if price <= 0:
-        raise InputError("가격은 0보다 커야 합니다. 예: 49.99")
-    if price > MAX_PRICE_USD:
-        raise InputError(f"가격이 {MAX_PRICE_USD:,}달러를 넘습니다. 금액을 다시 확인해 주세요.")
+        problems.append("가격(달러)이 없습니다.")
+    else:
+        try:
+            price = Decimal(str(price_usd).strip().lstrip("$").replace(",", ""))
+        except (InvalidOperation, TypeError, ValueError):
+            price = None
+        if price is None or not price.is_finite():
+            problems.append("가격은 숫자(달러)로 알려 주세요.")
+            price = None
+        elif price <= 0:
+            problems.append("가격은 0보다 커야 합니다.")
+        elif price > MAX_PRICE_USD:
+            problems.append(f"가격이 {MAX_PRICE_USD:,}달러를 넘습니다. 금액을 다시 확인해 주세요.")
+    if problems:
+        raise InputError(" ".join(problems) + " 예: 상품명 'Bluetooth Speaker', 가격 49.99달러")
     price = price.quantize(Decimal("0.01"))
     return SourceProduct(
         source="user", source_id="custom", title=str(title).strip(),
