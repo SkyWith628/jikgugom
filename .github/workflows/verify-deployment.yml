@@ -1,0 +1,58 @@
+# 배포된 MCP 서버(Render) 재현성 검증 — 시나리오 T1~T8, E1~E13 을 3번씩 호출해 결과표를 남긴다.
+# - bemyagent/mcp-server 푸시: Render 자동 배포가 끝나(서버 snapshot_id 가 이 커밋 값과 같아질 때까지)
+#   기다린 뒤 검증한다.
+# - bemyagent/ 를 바꾸는 PR: 지금 배포된 서버로 스크립트를 돌려 본다.
+# - 매일 09:00 KST, 그리고 Actions 탭에서 수동 실행(workflow_dispatch). 이 둘은 이 파일이
+#   기본 브랜치(main)에 있어야 동작한다.
+# 결과표는 실행 요약(Summary)과 아티팩트(verify-report)로 남는다.
+name: verify-deployment
+
+on:
+  push:
+    branches: [bemyagent/mcp-server]
+  pull_request:
+    branches: [bemyagent/mcp-server]
+    paths: ["bemyagent/**", ".github/workflows/verify-deployment.yml"]
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+    inputs:
+      repeat:
+        description: "시나리오당 반복 횟수"
+        default: "3"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-deployment-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MCP_URL: https://jikgugom-mcp.onrender.com/mcp
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: 배포 서버 검증
+        run: |
+          WAIT=""
+          if [ "${{ github.event_name }}" = "push" ]; then WAIT="--wait-snapshot"; fi
+          python bemyagent/verify_deployment.py "$MCP_URL" \
+            --repeat "${{ github.event.inputs.repeat || '3' }}" --out reports $WAIT
+      - name: 결과표를 실행 요약에 붙이기
+        if: always()
+        run: cat reports/*.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "결과표 없음" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verify-report
+          path: reports/
+          retention-days: 90
