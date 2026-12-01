@@ -23,6 +23,13 @@ DEFAULT_CORS = ("http://localhost:3000", "http://127.0.0.1:3000",
                 "http://localhost:3100", "http://127.0.0.1:3100")
 
 
+
+
+def _default_fx() -> Decimal:
+    """FX_RATE 미지정 시 기본 환율 = 규칙 스냅샷(config/costs.yaml)의 과세환율. 두 곳이 어긋나지 않게 한 곳에서만 관리."""
+    from jikgugom.margin.config import load_margin_config
+    return load_margin_config().fx_rate_krw_per_usd
+
 class ConfigError(RuntimeError):
     """설정이 일관되지 않을 때(부분 설정·잘못된 값) 시작 시점에 던지는 예외."""
 
@@ -74,7 +81,7 @@ class Settings:
     gemini_api_key: str | None = None         # 평가/콘텐츠/CS LLM (Google Gemini)
     deepl_api_key: str | None = None          # 본문 번역
     # ── 운영 파라미터 ────────────────────────────────────────
-    fx_rate: Decimal = Decimal("1380")        # USD→KRW (실시간 연동은 후속)
+    fx_rate: Decimal = field(default_factory=lambda: _default_fx())  # USD→KRW, 기본값은 스냅샷(config/costs.yaml)
     sourcing_category: str = "Best"
     channels: tuple[str, ...] = ("naver", "coupang")
     amazon_domain: str = "amazon.com"
@@ -142,7 +149,7 @@ def load_settings() -> Settings:
 
     fx_raw = os.getenv("FX_RATE")
     try:
-        fx_rate = Decimal(fx_raw) if fx_raw else Decimal("1380")
+        fx_rate = Decimal(fx_raw) if fx_raw else _default_fx()
     except InvalidOperation as e:
         raise ConfigError(f"FX_RATE를 숫자로 해석할 수 없습니다: {fx_raw!r}") from e
 

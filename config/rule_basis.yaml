@@ -54,8 +54,9 @@ rules:
 # 판매가 계산에 쓴 값. 숫자는 config/costs.yaml 에서 읽어 앞에 붙인다(여기엔 설명만).
 margin:
   fx:
-    basis: "관세청 과세환율 대신 쓴 기본값"
-    level: estimate
+    basis: "관세청 수입 과세환율(2026-11-29~12-05 주간, 예상세액 조회 \"USD 150 = 201,423원\")"
+    level: verified
+    url: "https://www.customs.go.kr/kcs/ad/tax/BuyTaxCalculation.do?mi=2853"
   import_vat:
     basis: "수입부가세 = (과세가격 + 관세) × 10%, 관세청 예상세액 조회 계산식"
     level: verified
