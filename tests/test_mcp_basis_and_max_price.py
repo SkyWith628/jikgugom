@@ -80,7 +80,7 @@ def test_margin_basis_reads_numbers_from_config():
     fee = next(b for b in q["basis"] if b["key"] == "fee_coupang")
     assert f"{s._margin_cfg.fx_rate_krw_per_usd:,}원/USD" in fx["basis"]
     assert "11.88%" in fee["basis"]
-    assert fx["level_ko"] == "추정값"
+    assert fx["level_ko"] == "공식 원문 확인"
 
 
 def test_import_vat_basis_only_when_taxed():
