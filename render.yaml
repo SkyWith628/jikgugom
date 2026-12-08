@@ -10,9 +10,8 @@ services:
     plan: starter            # 무료(free)는 15분 미사용 시 잠들어 첫 응답이 늦다. 심사용은 starter 이상.
     region: singapore
     branch: bemyagent/mcp-server
-    # 개발 기간(~12/7)에는 푸시마다 자동 배포. 12/8 동결 때 false 로 바꾸고 대시보드에서도
-    # Auto-Deploy 를 Off 로 돌린다(심사 중 결과가 바뀌지 않게).
-    autoDeploy: true
+    # 2026-12-08 동결: 심사 중 결과가 바뀌지 않게 자동 배포를 끈다. 배포는 대시보드 Manual Deploy 로만.
+    autoDeploy: false
     healthCheckPath: /health
     numInstances: 1
     envVars:
